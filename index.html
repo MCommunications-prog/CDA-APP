@@ -41,6 +41,9 @@
 .person{display:flex;align-items:center;gap:14px}
 .person .ph{width:64px;height:64px;border-radius:50%;flex:none;background:var(--brand) center/cover no-repeat;color:var(--accent);display:grid;place-items:center;font-family:var(--display);font-weight:700;font-size:1.3rem}
 .person b{display:block}.person small{color:var(--muted)}
+.min-row{align-items:flex-start}.min-row .ph{width:48px;height:48px;font-size:1rem}.min-row small.lead{color:var(--clay);font-weight:600}
+.tagpill{display:inline-block;padding:6px 12px;border-radius:999px;background:var(--clay-soft);font-size:.8rem;font-weight:600}
+.sched .day{width:108px}
 .pcards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .pcard{margin:0;background:var(--surface);border-radius:22px;overflow:hidden;box-shadow:0 12px 32px rgba(23,32,64,.08);display:flex;flex-direction:column}
 .pcard img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;background:#eef0f4;border-bottom:4px solid var(--brand)}
@@ -364,9 +367,9 @@ h1,h2,h3{font-family:var(--display);font-weight:800;letter-spacing:-.02em}
         <span class="eyebrow">Horarios fijos</span>
         <div class="list sched" id="sched">
           <div class="row"><div class="day">Domingo<small>12:00 pm</small></div><div class="txt"><b>Culto dominical (en español)</b><small>Alabanza, Palabra y ministración para toda la familia. El culto es en español. A la hora de la predicación, los niños, teens y jóvenes pasan a sus clases en inglés.</small></div></div>
-          <div class="row"><div class="day">Lunes<small>7:00–10:00 pm</small></div><div class="txt"><b>Instituto Bíblico</b><small>Formación bíblica y ministerial. Proyecto Vasijas Nuevas.</small></div></div>
-          <div class="row"><div class="day">Martes y jueves<small>5:00 am</small></div><div class="txt"><b>Oración de madrugada</b><small>Por videollamada. Escríbenos para recibir la información para conectarte.</small></div></div>
-          <div class="row"><div class="day">Miércoles<small>7:30 pm</small></div><div class="txt"><b>Oración y estudio de la Palabra</b><small>7:30–9:00 pm. Híbrido: en el templo y por Zoom.</small></div></div>
+          <div class="row"><div class="day">Lunes<small>7:00–10:00 pm</small></div><div class="txt"><b>Instituto Bíblico</b><small>De 7:00 a 10:00 pm. Formación bíblica y ministerial con el CTS, Centro Híbrido Orlando, presencial y en línea.</small></div></div>
+          <div class="row"><div class="day">Martes y jueves<small>5:00 am</small></div><div class="txt"><b>Oración por videollamada</b><small>Oración temprano en la mañana desde casa. Si quieres la información para conectarte, escríbenos.</small></div></div>
+          <div class="row"><div class="day">Miércoles<small>7:30 pm</small></div><div class="txt"><b>Estudio bíblico y oración</b><small>Estudio de la Palabra para toda la congregación. Híbrido: en el templo y por Zoom.</small></div></div>
         </div>
       </div>
       <div class="wrap stack">
@@ -428,7 +431,7 @@ h1,h2,h3{font-family:var(--display);font-weight:800;letter-spacing:-.02em}
           <div class="who">
             <div class="pic" id="pPic">?</div>
             <div style="min-width:0">
-              <span class="eyebrow on-brand">Miembro CDA</span>
+              <span class="eyebrow on-brand" id="pKind">Mi perfil</span>
               <h2 id="pNameShow">Tu perfil</h2>
               <span id="pSince" style="font-size:.85rem;opacity:.85"></span>
             </div>
@@ -443,6 +446,14 @@ h1,h2,h3{font-family:var(--display);font-weight:800;letter-spacing:-.02em}
       </div>
 
       <form class="wrap stack" id="profileForm">
+        <h2>¿Eres miembro o visita?</h2>
+        <div class="card" id="kindCard">
+          <div class="chips" id="kindPick">
+            <label><input type="radio" name="kind" value="Miembro">Soy miembro de CDA</label>
+            <label><input type="radio" name="kind" value="Visita">Estoy visitando</label>
+          </div>
+          <p class="note" id="kindNote" style="margin:0">Así sabemos cómo conectarte mejor con la familia de CDA.</p>
+        </div>
         <h2>Mis datos</h2>
         <div class="card">
           <div class="field"><label for="photo">Foto</label><input type="file" id="photo" accept="image/*"></div>
@@ -459,7 +470,7 @@ h1,h2,h3{font-family:var(--display);font-weight:800;letter-spacing:-.02em}
         <h2>Mi vida espiritual</h2>
         <div class="card">
           <div class="two">
-            <div class="field"><label for="since">Año en que empecé a congregarme en CDA</label><input id="since" type="number" inputmode="numeric" min="1950" max="2030" placeholder="2020"></div>
+            <div class="field member-only"><label for="since">Año en que empecé a congregarme en CDA</label><input id="since" type="number" inputmode="numeric" min="1950" max="2030" placeholder="2020"></div>
             <div class="field"><label for="conversion">Fecha de conversión (cuando acepté a Cristo)</label><input id="conversion" type="date"></div>
           </div>
           <div class="two">
@@ -479,30 +490,63 @@ h1,h2,h3{font-family:var(--display);font-weight:800;letter-spacing:-.02em}
           <div class="field"><label for="children">Hijos (nombre y edad de cada uno)</label><textarea id="children" rows="3" placeholder="Ej.: Daniel, 12 años&#10;Sofía, 8 años"></textarea></div>
         </div>
 
-        <h2>Cómo sirvo</h2>
+        <h2>Ministerios</h2>
         <div class="card">
-          <div class="field"><label for="group">Grupo CDA en los Hogares</label><input id="group" placeholder="Nombre del grupo, si estás en uno"></div>
-          <div class="field"><span style="font-size:.85rem;font-weight:600">Ministerios donde sirvo</span>
+          <div class="field member-only"><label for="group">Grupo CDA en los Hogares</label><input id="group" placeholder="Nombre del grupo, si estás en uno"></div>
+          <div class="field member-only"><span style="font-size:.85rem;font-weight:600">¿En qué ministerio sirves?</span>
             <div class="chips" id="ministries">
               <label><input type="checkbox" value="Pastor / Pastora">Pastor / Pastora</label>
               <label><input type="checkbox" value="Adoración (New Season Worship)">Adoración (New Season Worship)</label>
+              <label><input type="checkbox" value="Niños y Teens">Niños y Teens</label>
               <label><input type="checkbox" value="Jóvenes">Jóvenes</label>
               <label><input type="checkbox" value="Mujeres">Mujeres</label>
               <label><input type="checkbox" value="Hombres">Hombres</label>
-              <label><input type="checkbox" value="Niños y Teens">Niños y Teens</label>
               <label><input type="checkbox" value="Oración e Intercesión">Oración e Intercesión</label>
-              <label><input type="checkbox" value="Ujieres">Ujieres</label>
-              <label><input type="checkbox" value="Comunicación">Comunicación</label>
               <label><input type="checkbox" value="Evangelismo / CDA Groups">Evangelismo / CDA Groups</label>
+              <label><input type="checkbox" value="Bienvenida y ujieres">Bienvenida y ujieres</label>
+              <label><input type="checkbox" value="Administración">Administración</label>
+              <label><input type="checkbox" value="Comunicación">Comunicación</label>
+            </div>
+          </div>
+          <div class="field"><span style="font-size:.85rem;font-weight:600" id="wantLbl">¿En qué ministerio quisieras servir?</span>
+            <div class="chips" id="wantMin">
+              <label><input type="checkbox" value="Adoración (New Season Worship)">Adoración (New Season Worship)</label>
+              <label><input type="checkbox" value="Niños y Teens">Niños y Teens</label>
+              <label><input type="checkbox" value="Jóvenes">Jóvenes</label>
+              <label><input type="checkbox" value="Mujeres">Mujeres</label>
+              <label><input type="checkbox" value="Hombres">Hombres</label>
+              <label><input type="checkbox" value="Oración e Intercesión">Oración e Intercesión</label>
+              <label><input type="checkbox" value="Evangelismo / CDA Groups">Evangelismo / CDA Groups</label>
+              <label><input type="checkbox" value="Bienvenida y ujieres">Bienvenida y ujieres</label>
+              <label><input type="checkbox" value="Administración">Administración</label>
+              <label><input type="checkbox" value="Comunicación">Comunicación</label>
             </div>
           </div>
           <div class="field"><label for="gifts">Dones y talentos</label><input id="gifts" placeholder="Ej.: música, cocina, tecnología, enseñanza"></div>
-          <div class="field"><span style="font-size:.85rem;font-weight:600">Instituto Bíblico</span>
+          <div class="field member-only"><span style="font-size:.85rem;font-weight:600">Instituto Bíblico</span>
             <div class="chips"><label><input type="checkbox" id="institute">Estoy inscrito</label></div>
           </div>
+        </div>
+
+        <h2>Lo que quiero hacer</h2>
+        <div class="card">
+          <div class="field visit-only"><label for="heard">¿Cómo conociste CDA?</label><select id="heard"><option value="">—</option><option>Por un amigo o familiar</option><option>Por Facebook o Instagram</option><option>Por YouTube</option><option>Por la página web</option><option>Pasaba por aquí</option><option>Otro</option></select></div>
+          <div class="field"><span style="font-size:.85rem;font-weight:600">Me gustaría…</span>
+            <div class="chips" id="wants">
+              <label><input type="checkbox" value="Conocer más de Jesús">Conocer más de Jesús</label>
+              <label><input type="checkbox" value="Bautizarme">Bautizarme</label>
+              <label><input type="checkbox" value="Unirme a un grupo CDA en los Hogares">Unirme a un grupo CDA en los Hogares</label>
+              <label><input type="checkbox" value="Estudiar en el Instituto Bíblico">Estudiar en el Instituto Bíblico</label>
+              <label><input type="checkbox" value="Recibir oración o consejería">Recibir oración o consejería</label>
+              <label><input type="checkbox" value="Servir en un ministerio">Servir en un ministerio</label>
+              <label><input type="checkbox" value="Traer a mis hijos a sus clases">Traer a mis hijos a sus clases</label>
+              <label><input type="checkbox" value="Conocer a los pastores">Conocer a los pastores</label>
+            </div>
+          </div>
+          <div class="field"><label for="wantsMore">Cuéntanos algo más (opcional)</label><textarea id="wantsMore" rows="3" placeholder="Lo que quieras que sepamos para conectarte mejor"></textarea></div>
           <button class="btn" type="submit">Guardar perfil</button>
           <p class="ok" id="saved" hidden>Perfil guardado en este teléfono.</p>
-          <p class="note">Por ahora tu perfil se guarda solo en este teléfono.</p>
+          <p class="note" id="profNote">Por ahora tu perfil se guarda solo en este teléfono.</p>
         </div>
       </form>
     </section>
@@ -517,6 +561,41 @@ h1,h2,h3{font-family:var(--display);font-weight:800;letter-spacing:-.02em}
           <div class="two"><a class="btn" href="https://www.google.com/maps/search/?api=1&query=9227+2nd+Avenue+Orlando+FL+32824" target="_blank" rel="noopener">Google Maps</a><a class="btn" href="https://maps.apple.com/?q=CDA+Casa+del+Alfarero&address=9227+2nd+Avenue,+Orlando,+FL+32824" target="_blank" rel="noopener">Apple Maps</a></div>
           <div class="copyline"><span id="tel">(321) 315-1506</span><button type="button" data-copy="tel">Copiar</button></div>
           <div class="copyline"><span id="mail">cdaorlandoministry@gmail.com</span><button type="button" data-copy="mail">Copiar</button></div>
+          <small class="note" style="margin:-4px 0 0">Instituto Bíblico (CTS)</small>
+          <div class="copyline"><span id="mailCts">ctscdaorlando@gmail.com</span><button type="button" data-copy="mailCts">Copiar</button></div>
+          <p class="note" style="margin:0">Culto dominical: domingos de 12:00 a 1:30 pm.</p>
+        </div>
+      </div>
+      <div class="wrap stack">
+        <span class="eyebrow">Planifica tu visita</span>
+        <h2>Qué esperar el domingo</h2>
+        <div class="list sched">
+          <div class="row"><div class="day">11:30 am</div><div class="txt"><small>Los ujieres te reciben desde el estacionamiento y hay café en la entrada.</small></div></div>
+          <div class="row"><div class="day">12:00 pm</div><div class="txt"><small>Comienza el culto con alabanza y adoración, ofrenda y testimonios.</small></div></div>
+          <div class="row"><div class="day">12:50 pm</div><div class="txt"><small>Predicación de la Palabra. Los niños, teens y jóvenes pasan a su salón para su clase en inglés; los adultos se quedan en el culto.</small></div></div>
+          <div class="row"><div class="day">1:20 pm</div><div class="txt"><small>Ministración y oración por la congregación.</small></div></div>
+          <div class="row"><div class="day">1:30 pm</div><div class="txt"><small>Cierre del culto. Quédate a conocer a la familia.</small></div></div>
+        </div>
+      </div>
+      <div class="wrap stack">
+        <span class="eyebrow">Quiénes somos</span>
+        <h2>Barro en las manos de un Alfarero que no ha terminado de formarnos</h2>
+        <div class="card">
+          <p style="margin:0">Casa del Alfarero es una iglesia hispana de la Iglesia de Dios, Región Sureste Hispana. Por más de diez años hemos sido una casa para familias de Puerto Rico, México, Perú, República Dominicana, Argentina y muchas otras naciones, reunidas bajo un mismo techo en el corazón de la Florida Central.</p>
+          <p style="margin:0">Creemos que una iglesia sana no depende de un edificio. Depende de cuántas vidas se están formando, cuántas casas se están abriendo y cuántos líderes están naciendo. Por eso queremos que cada persona tenga un lugar donde ser formada, acompañada y enviada.</p>
+          <div class="chips"><span class="tagpill">Iglesia de Dios</span><span class="tagpill">Más de 10 años en Orlando</span><span class="tagpill">Familia multicultural</span></div>
+          <p class="note" style="margin:0"><b>Nuestro nombre.</b> “Descendí a casa del alfarero, y he aquí que él trabajaba sobre la rueda. Y la vasija que él hacía de barro se echó a perder en su mano, y volvió y la hizo otra vasija, según le pareció mejor hacerla.” Jeremías 18:3-4 · RVR1960</p>
+        </div>
+      </div>
+      <div class="wrap stack">
+        <span class="eyebrow">Proyecto Vasijas Nuevas</span>
+        <h2>Una iglesia viva toda la semana, no solo el domingo</h2>
+        <p class="note" style="margin:0">Así como la iglesia de Hechos 2 se reunía en el templo y de casa en casa, organizamos nuestra vida en cuatro pilares.</p>
+        <div class="list sched">
+          <div class="row"><div class="day">Celebración</div><div class="txt"><small>El culto del domingo y los cultos de ministerios, con alabanza y danza.</small></div></div>
+          <div class="row"><div class="day">Educación</div><div class="txt"><small>El Instituto Bíblico los lunes y los estudios bíblicos para toda la congregación.</small></div></div>
+          <div class="row"><div class="day">Evangelismo</div><div class="txt"><small>CDA Groups, CDA en los Hogares y eventos para alcanzar a nuestra comunidad.</small></div></div>
+          <div class="row"><div class="day">Consagración</div><div class="txt"><small>Vida de oración y ayuno congregacional, y retiros espirituales tres veces al año.</small></div></div>
         </div>
       </div>
       <div class="wrap stack">
@@ -526,8 +605,9 @@ h1,h2,h3{font-family:var(--display);font-weight:800;letter-spacing:-.02em}
           <figure class="pcard"><img src="fotos/perfil-octavio-guillen.jpg?v=3" alt="Obispo Octavio Guillén" loading="lazy" width="480" height="600"><figcaption><b>Obispo Octavio Guillén</b><small>Pastor principal</small></figcaption></figure>
           <figure class="pcard"><img src="fotos/perfil-andrea-orellana.jpg?v=3" alt="Pastora Andrea Orellana" loading="lazy" width="480" height="600"><figcaption><b>Pastora Andrea Orellana</b><small>Pastora ejecutiva · Directora del Instituto Bíblico</small></figcaption></figure>
         </div>
-        <h2 id="lideresTitle" hidden>Líderes de ministerios</h2>
-        <div class="card people" id="lideres" hidden></div>
+        <span class="eyebrow" id="lideresEye" hidden>Ministerios</span>
+        <h2 id="lideresTitle" hidden>Hay un lugar para cada miembro de la familia</h2>
+        <div class="list" id="lideres" hidden></div>
       </div>
       <div class="wrap stack" id="cita">
         <span class="eyebrow">Consejería pastoral</span>
@@ -549,6 +629,7 @@ h1,h2,h3{font-family:var(--display);font-weight:800;letter-spacing:-.02em}
           <div class="field"><label for="prName">Tu nombre (opcional)</label><input id="prName" autocomplete="name"></div>
           <div class="field"><label for="prText">¿Por qué podemos orar?</label><textarea id="prText" required></textarea></div>
           <button class="btn" type="submit">Enviar pedido</button>
+          <p class="note" style="margin:0">Si prefieres hablar con alguien, llámanos o escríbenos al (321) 315-1506.</p>
           <p class="ok" id="prOk" hidden>Se abrió tu app de mensajes con el pedido listo. Solo toca Enviar. ¡Estamos orando contigo!</p>
         </form>
       </div>
@@ -641,9 +722,9 @@ const MENSAJES = [];
 const REUNIONES = [
   {d:0,h:12,m:0,dur:120,n:"Culto dominical",vivo:true},
   {d:1,h:19,m:0,dur:180,n:"Instituto Bíblico",vivo:false},
-  {d:2,h:5,m:0,dur:60,n:"Oración de madrugada",vivo:false,video:true},
-  {d:3,h:19,m:30,dur:90,n:"Oración y estudio de la Palabra",vivo:false,zoom:true},
-  {d:4,h:5,m:0,dur:60,n:"Oración de madrugada",vivo:false,video:true}
+  {d:2,h:5,m:0,dur:60,n:"Oración por videollamada",vivo:false,video:true},
+  {d:3,h:19,m:30,dur:90,n:"Estudio bíblico y oración",vivo:false,zoom:true},
+  {d:4,h:5,m:0,dur:60,n:"Oración por videollamada",vivo:false,video:true}
 ];
 
 const MES = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
@@ -788,14 +869,16 @@ $("regForm").addEventListener("submit",e=>{
 });
 
 // Perfil
-const EJEMPLO={fullName:"Hna. María López",phone:"(407) 555-0123",email:"maria@ejemplo.com",birthday:"1985-03-14",since:"2019",baptized:"Sí",group:"Grupo A (ejemplo)",ministries:["Adoración (New Season Worship)","Oración e Intercesión"],institute:true,photo:"",example:true};
+const EJEMPLO={kind:"Miembro",fullName:"Hna. María López",phone:"(407) 555-0123",email:"maria@ejemplo.com",birthday:"1985-03-14",since:"2019",baptized:"Sí",group:"Grupo A (ejemplo)",ministries:["Adoración (New Season Worship)","Oración e Intercesión"],wantMinistries:["Evangelismo / CDA Groups"],institute:true,photo:"",example:true};
 let profile = store.get("cda-perfil") || {};
 const initials = n => (n||"?").replace(/^(Hno\.|Hna\.)\s*/,"").split(/\s+/).slice(0,2).map(w=>w[0]||"").join("").toUpperCase()||"?";
 function paintProfile(){
   const p=profile;
   $("pNameShow").textContent=p.fullName||"Tu perfil";
   $("pSince").textContent=(p.since?`En CDA desde ${p.since}`:"")+(p.example?" · Perfil de ejemplo":"");
-  $("fMin").textContent=(p.ministries&&p.ministries.length)?p.ministries.join(", "):"—";
+  $("pKind").textContent=p.kind==="Visita"?"Visita · Bienvenido a CDA":p.kind==="Miembro"?"Miembro CDA":"Mi perfil";
+  const mins=p.kind==="Visita"?(p.wantMinistries||[]):(p.ministries||[]);
+  $("fMin").textContent=mins.length?mins.join(", "):"—";
   $("fGroup").textContent=p.group||"—";
   $("fBday").textContent=p.birthday?(()=>{const [,m,d]=p.birthday.split("-").map(Number);return `${d} de ${MESL[m-1]}`})():"—";
   $("fBapt").textContent=p.baptismDate?fmtD(p.baptismDate):(p.baptized||"—");
@@ -804,12 +887,18 @@ function paintProfile(){
   }
   $("hello").textContent = p.fullName && !p.example ? `Bienvenido, ${p.fullName.split(" ")[0]}` : "Bienvenido a casa";
   // llenar formulario
-  ["fullName","phone","email","birthday","address","job","since","conversion","baptized","baptismDate","spirit","civil","spouse","wedding","children","gifts","group"].forEach(k=>$(k).value=p[k]||"");
+  ["fullName","phone","email","birthday","address","job","since","conversion","baptized","baptismDate","spirit","civil","spouse","wedding","children","gifts","group","heard","wantsMore"].forEach(k=>$(k).value=p[k]||"");
   famVis();
   document.querySelectorAll("#ministries input").forEach(c=>c.checked=(p.ministries||[]).includes(c.value));
+  document.querySelectorAll("#wantMin input").forEach(c=>c.checked=(p.wantMinistries||[]).includes(c.value));
+  document.querySelectorAll("#wants input").forEach(c=>c.checked=(p.wants||[]).includes(c.value));
+  document.querySelectorAll("#kindPick input").forEach(c=>c.checked=c.value===p.kind);
+  kindVis();
   $("institute").checked=!!p.institute;
 }
 function fmtD(v){const [y,m,d]=v.split("-").map(Number);return `${d} ${MESL[m-1].slice(0,3)} ${y}`}
+function kindVis(){const c=document.querySelector("#kindPick input:checked"),k=c?c.value:"";document.querySelectorAll(".member-only").forEach(e=>e.hidden=k!=="Miembro");document.querySelectorAll(".visit-only").forEach(e=>e.hidden=k!=="Visita");$("wantLbl").textContent=k==="Visita"?"¿Qué ministerio te gustaría conocer?":"¿En qué ministerio quisieras servir?"}
+document.querySelectorAll("#kindPick input").forEach(c=>c.addEventListener("change",kindVis));
 function famVis(){$("spouseF").hidden=$("civil").value!=="Casado(a)";$("baptDateF").hidden=$("baptized").value!=="Sí"}
 $("civil").addEventListener("change",famVis);$("baptized").addEventListener("change",famVis);
 paintProfile();
@@ -824,17 +913,19 @@ $("photo").addEventListener("change",e=>{
 const HOJA_URL="https://script.google.com/macros/s/AKfycbw-zcyu8wpUvZtUj7t_XL_ZbPlL39O_3JqJW18eXIGAOZuATd5KVYjqDSXmknMXVgOpGw/exec";
 // Mientras no haya hoja conectada, todo llega por correo a cdaorlandoministry@gmail.com (FormSubmit, gratis).
 const CORREO_FORM="https://formsubmit.co/ajax/cdaorlandoministry@gmail.com";
-const ETIQ={fullName:"Nombre",name:"Nombre",phone:"Teléfono",email:"Correo",contact:"Teléfono o correo",birthday:"Cumpleaños",address:"Dirección",job:"Profesión",since:"Congrega desde",conversion:"Conversión",baptized:"Bautizado en agua",baptismDate:"Fecha de bautismo",spirit:"Espíritu Santo",civil:"Estado civil",spouse:"Cónyuge",wedding:"Aniversario de bodas",children:"Hijos",gifts:"Dones",group:"Grupo",ministries:"Ministerios",institute:"Instituto Bíblico",text:"Mensaje"};
+const ETIQ={fullName:"Nombre",name:"Nombre",phone:"Teléfono",email:"Correo",contact:"Teléfono o correo",birthday:"Cumpleaños",address:"Dirección",job:"Profesión",since:"Congrega desde",conversion:"Conversión",baptized:"Bautizado en agua",baptismDate:"Fecha de bautismo",spirit:"Espíritu Santo",civil:"Estado civil",spouse:"Cónyuge",wedding:"Aniversario de bodas",children:"Hijos",gifts:"Dones",group:"Grupo",ministries:"Ministerios",institute:"Instituto Bíblico",kind:"Miembro o visita",wantMinistries:"Quisiera servir en",wants:"Quiere",wantsMore:"Comentario",heard:"Cómo nos conoció",text:"Mensaje"};
 const ENVIO_ACTIVO=true;
 function enviarHoja(datos){if(!HOJA_URL){const tipo={perfil:"Perfil",oracion:"Pedido de oración",pregunta:"Pregunta"}[datos.tipo]||"Mensaje";const quien=datos.fullName||datos.name||"";const f={_subject:"App CDA: "+tipo+(quien?" de "+quien:""),_template:"table",_captcha:"false",Tipo:tipo};for(const k in ETIQ){let v=datos[k];if(Array.isArray(v))v=v.join(", ");if(v===true)v="Sí";if(v===false||v==null||v==="")continue;f[ETIQ[k]]=String(v).slice(0,2000)}if(datos.email&&/@/.test(datos.email))f._replyto=datos.email;return fetch(CORREO_FORM,{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(f)}).then(r=>r.json()).then(j=>String(j.success)==="true",()=>false)}return fetch(HOJA_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(datos)}).then(()=>true,()=>false)}
 if(ENVIO_ACTIVO){$("optAsk").hidden=false}
 $("optAsk").addEventListener("click",()=>{$("prayForm2").hidden=true;$("askForm").hidden=false;$("askOk").hidden=true;$("askText").focus()});
 $("askForm").addEventListener("submit",e=>{e.preventDefault();const t=$("askText").value.trim();if(!t){$("askText").focus();return}enviarHoja({tipo:"pregunta",name:$("askName").value.trim(),contact:$("askContact").value.trim(),text:t});$("askOk").hidden=false;e.target.reset()});
-if(ENVIO_ACTIVO){const n=document.querySelector("#profileForm .note");if(n)n.textContent="Al guardar, tu perfil se guarda en este teléfono y se envía a la oficina de CDA."}
+if(ENVIO_ACTIVO){const n=$("profNote");if(n)n.textContent="Al guardar, tu perfil se guarda en este teléfono y se envía a la oficina de CDA."}
 $("profileForm").addEventListener("submit",e=>{
   e.preventDefault();
-  profile={...Object.fromEntries(["fullName","phone","email","birthday","address","job","since","conversion","baptized","baptismDate","spirit","civil","spouse","wedding","children","gifts","group"].map(k=>[k,$(k).value.trim()])),
-    ministries:[...document.querySelectorAll("#ministries input:checked")].map(c=>c.value),institute:$("institute").checked,photo:pendingPhoto||(profile.example?"":profile.photo)};
+  if(!document.querySelector("#kindPick input:checked")){$("kindNote").textContent="Escoge primero si eres miembro o estás visitando.";$("kindNote").style.color="var(--clay)";$("kindCard").scrollIntoView({behavior:"smooth",block:"center"});return}
+  profile={...Object.fromEntries(["fullName","phone","email","birthday","address","job","since","conversion","baptized","baptismDate","spirit","civil","spouse","wedding","children","gifts","group","heard","wantsMore"].map(k=>[k,$(k).value.trim()])),
+    kind:(document.querySelector("#kindPick input:checked")||{}).value||"",
+    ministries:[...document.querySelectorAll("#ministries input:checked")].map(c=>c.value),wantMinistries:[...document.querySelectorAll("#wantMin input:checked")].map(c=>c.value),wants:[...document.querySelectorAll("#wants input:checked")].map(c=>c.value),institute:$("institute").checked,photo:pendingPhoto||(profile.example?"":profile.photo)};
   const ok=store.set("cda-perfil",profile);
   $("saved").textContent= ok?"Perfil guardado en este teléfono.":"Perfil actualizado. Este navegador no permite guardarlo, se perderá al cerrar.";
   $("saved").hidden=false; paintProfile();
@@ -867,19 +958,21 @@ $("prayer").addEventListener("submit",e=>{e.preventDefault();const n=$("prName")
 
 // Fotos: poner el archivo en fotos/ y escribir su nombre en "foto". Sin foto se muestran las iniciales.
 const PASTORES=[{nombre:"Obispo Octavio Guillén",cargo:"Pastor",foto:""},{nombre:"Andrea Orellana",cargo:"Pastora Ejecutiva y directora del Instituto Bíblico",foto:""}];
-const LIDERES=[ // Según el Manual Operativo CDA (cap. 2.3). Foto: "fotos/nombre.jpg"
-  {nombre:"Ángel Gómez",cargo:"Líder de adoración · New Season Worship",foto:""},
-  {nombre:"Ruth Ayala",cargo:"Líder de juventud · Anointed Youth",foto:""},
-  {nombre:"Pastora Andrea Orellana",cargo:"Mujeres",foto:"fotos/avatar-andrea-orellana.jpg?v=3"},
-  {nombre:"Obispo Octavio Guillén",cargo:"Hombres y CDA Groups",foto:"fotos/avatar-octavio-guillen.jpg?v=3"},
-  {nombre:"Rosalie Tirado",cargo:"Niños y Teens",foto:""},
-  {nombre:"Rebeca Ayala",cargo:"Oración e Intercesión",foto:""},
-  {nombre:"Alexander y Rebeca Ayala",cargo:"Ujieres",foto:""},
-  {nombre:"Marilyn Cardona",cargo:"Comunicación",foto:""},
-  {nombre:"Ivelisse Negrón",cargo:"Administración · Líder administrativa",foto:""}
+const LIDERES=[ // Igual que la sección Ministerios de cdaministry.org. Foto: "fotos/nombre.jpg"
+  {min:"Adoración · New Season Worship",desc:"Alabanza, danza y equipo de medios que sirven en cada culto.",nombre:"Ángel Gómez",cargo:"Líder",foto:""},
+  {min:"Niños y Teens",desc:"Clases para niños y teens en inglés a la hora de la predicación del domingo, con un equipo que cuida a cada niño.",nombre:"Rosalie Tirado",cargo:"Líder",foto:""},
+  {min:"Jóvenes",desc:"Clase de jóvenes en inglés a la hora de la predicación del domingo, discipulado, actividades y amistad para crecer juntos en la fe.",nombre:"Ruth Ayala",cargo:"Líder",foto:""},
+  {min:"Mujeres",desc:"Discipulado y acompañamiento pastoral para las mujeres de la iglesia.",nombre:"Pastora Andrea Orellana",cargo:"Líder",foto:"fotos/avatar-andrea-orellana.jpg?v=3"},
+  {min:"Hombres",desc:"Discipulado y compañerismo para los hombres de la iglesia.",nombre:"Obispo Octavio Guillén",cargo:"Líder",foto:"fotos/avatar-octavio-guillen.jpg?v=3"},
+  {min:"Oración e intercesión",desc:"Intercesión antes de cada culto, vigilias y ayuno congregacional.",nombre:"Rebeca Ayala",cargo:"Líder",foto:""},
+  {min:"Evangelismo · CDA Groups",desc:"Grupos pequeños y CDA en los Hogares para alcanzar a nuestra comunidad.",nombre:"Obispo Octavio Guillén",cargo:"Coordina",foto:"fotos/avatar-octavio-guillen.jpg?v=3"},
+  {min:"Bienvenida y ujieres",desc:"Te reciben desde el estacionamiento, te dan la bienvenida y preparan el café.",nombre:"Alexander y Rebeca Ayala",cargo:"Líderes",foto:""},
+  {min:"Administración",desc:"Coordina la administración de la iglesia y apoya a los pastores y ministerios.",nombre:"Ivelisse Negrón",cargo:"Líder administrativa",foto:""},
+  {min:"Comunicación",desc:"Redes sociales, anuncios y contenido de la iglesia.",nombre:"Marilyn Cardona",cargo:"Líder",foto:""}
 ];
 function renderPeople(el,list){el.innerHTML="";list.forEach(p=>{const d=document.createElement("div");d.className="person";const ph=document.createElement("div");ph.className="ph";if(p.foto){ph.style.backgroundImage="url('"+p.foto+"')";ph.setAttribute("role","img");ph.setAttribute("aria-label",p.nombre)}else{ph.textContent=p.nombre.replace(/^(Obispo|Pastora?|Hno\.|Hna\.)\s+/,"").split(/\s+/).filter(w=>w!=="y").map(w=>w[0]).slice(0,2).join("")}const t=document.createElement("div");const b=document.createElement("b");b.textContent=p.nombre;const s=document.createElement("small");s.textContent=p.cargo;t.append(b,s);d.append(ph,t);el.append(d)})}
-if(LIDERES.length){renderPeople(document.getElementById("lideres"),LIDERES);document.getElementById("lideres").hidden=false;document.getElementById("lideresTitle").hidden=false}
+function iniciales(n){return n.replace(/^(Obispo|Pastora?|Hno\.|Hna\.)\s+/,"").split(/\s+/).filter(w=>w!=="y").map(w=>w[0]).slice(0,2).join("")}
+if(LIDERES.length){const el=document.getElementById("lideres");el.innerHTML="";LIDERES.forEach(p=>{const r=document.createElement("div");r.className="row person min-row";const ph=document.createElement("div");ph.className="ph";if(p.foto){ph.style.backgroundImage="url('"+p.foto+"')";ph.setAttribute("role","img");ph.setAttribute("aria-label",p.nombre)}else{ph.textContent=iniciales(p.nombre)}const t=document.createElement("div");t.className="txt";const h=document.createElement("b");h.textContent=p.min;const d=document.createElement("small");d.textContent=p.desc;const l=document.createElement("small");l.className="lead";l.textContent=p.cargo+": "+p.nombre;t.append(h,d,l);r.append(ph,t);el.append(r)});el.hidden=false;document.getElementById("lideresTitle").hidden=false;document.getElementById("lideresEye").hidden=false}
 </script>
 <script>
 if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}

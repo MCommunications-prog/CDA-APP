@@ -297,15 +297,24 @@ h1,h2,h3{font-family:var(--display);font-weight:800;letter-spacing:-.02em}
 .tg-verse{border-left:3px solid #f5c518;padding-left:12px;font-style:italic;color:#171a21}
 .tg-verse b{font-style:normal;font-weight:700;color:#8a6100;font-size:.9em}
 .tg-firma{font-weight:600;color:#171a21}
+.tg-card.tg-temporada{background:linear-gradient(135deg,#fff6d6 0%,#e9f6ef 100%)}
+.tg-card.tg-temporada .tg-eyebrow svg{stroke:#c0392b}
 </style>
-<div class="tg-card" id="gracias2026" data-hasta="2026-11-27T23:59:59-05:00">
-  <span class="tg-eyebrow"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.4-9.3-9A5.4 5.4 0 0 1 12 6.6 5.4 5.4 0 0 1 21.3 12C19 16.6 12 21 12 21z"/></svg>Acción de Gracias</span>
-  <h2>¡Feliz Día de Acción de Gracias!</h2>
-  <p>Hoy damos gracias a Dios por su fidelidad y por cada familia que forma parte de CDA. Que tu mesa esté llena de paz, tu casa de su presencia y tu corazón de gratitud.</p>
-  <p class="tg-verse">“Entrad por sus puertas con acción de gracias, por sus atrios con alabanza; alabadle, bendecid su nombre.” <b>Salmo 100:4</b></p>
+<div class="tg-card tg-temporada" id="navidad2026" data-desde="2026-12-01T00:00:00-05:00" data-hasta="2026-12-26T23:59:59-05:00">
+  <span class="tg-eyebrow"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg>Navidad 2026</span>
+  <h2>¡Feliz Navidad, familia CDA!</h2>
+  <p>En esta temporada celebramos el regalo más grande: Jesús, el Salvador que nació para darnos vida nueva. Que su paz llene tu hogar y que esta Navidad sea un tiempo de esperanza, unidad y gratitud junto a los tuyos.</p>
+  <p class="tg-verse">“No temáis; porque he aquí os doy nuevas de gran gozo, que será para todo el pueblo: que os ha nacido hoy, en la ciudad de David, un Salvador, que es CRISTO el Señor.” <b>Lucas 2:10-11 · RVR1960</b></p>
   <p class="tg-firma">Con amor, Obispo Octavio Guillén y Pastora Andrea Orellana<br><small>CDA Casa del Alfarero</small></p>
 </div>
-<script>(function(){var e=document.getElementById('gracias2026');if(e&&new Date()>new Date(e.dataset.hasta)){var w=e.closest('.tg-wrap');(w||e).remove()}})();</script>
+<div class="tg-card tg-temporada" id="anonuevo2027" data-desde="2026-12-27T00:00:00-05:00" data-hasta="2027-01-06T23:59:59-05:00">
+  <span class="tg-eyebrow"><svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/></svg>Año Nuevo</span>
+  <h2>¡Feliz Año Nuevo 2027!</h2>
+  <p>Damos gracias a Dios por todo lo que hizo en 2026 y entramos al nuevo año confiados en sus manos. Como barro en las manos del Alfarero, seguimos siendo formados por Él.</p>
+  <p class="tg-verse">“Por la misericordia de Jehová no hemos sido consumidos, porque nunca decayeron sus misericordias. Nuevas son cada mañana; grande es tu fidelidad.” <b>Lamentaciones 3:22-23 · RVR1960</b></p>
+  <p class="tg-firma">Con amor, Obispo Octavio Guillén y Pastora Andrea Orellana<br><small>CDA Casa del Alfarero</small></p>
+</div>
+<script>(function(){var n=new Date(),w=null;document.querySelectorAll('.tg-temporada').forEach(function(e){w=e.closest('.tg-wrap');if(n<new Date(e.dataset.desde)||n>new Date(e.dataset.hasta))e.remove()});if(w&&!w.querySelector('.tg-card'))w.remove()})();</script>
       </div>
 
       <div class="wrap stack">
@@ -428,6 +437,13 @@ h1,h2,h3{font-family:var(--display);font-weight:800;letter-spacing:-.02em}
             <small>Busca la cuenta de la iglesia en PayPal:</small>
             <div class="copyline"><span id="paypal">@CDA ORLANDO INC.</span><button type="button" data-copy="paypal">Copiar</button></div>
             <a class="btn small ghost" href="https://www.paypal.com/myaccount/transfer/homepage" target="_blank" rel="noopener">Abrir PayPal</a>
+          </div>
+        </div>
+        <div class="card give">
+          <span class="logo" style="background:#8a6100">✝</span>
+          <div class="body">
+            <b>En el culto</b>
+            <small>También puedes entregar tu diezmo u ofrenda durante el culto dominical.</small>
           </div>
         </div>
         <p class="note">En el memo escribe “Diezmo”, “Ofrenda” o el proyecto al que va tu ofrenda.</p>
@@ -718,15 +734,10 @@ h1,h2,h3{font-family:var(--display);font-weight:800;letter-spacing:-.02em}
 </div>
 
 <script>
-// ===== Contenido editable (ejemplo) =====
-let EVENTOS = [
-  {fecha:"2026-11-21", hora:"7:30 pm", titulo:"Culto en casa del pastor", detalle:"Para la dirección, escribe por privado. ¡Los esperamos a todos!", tag:"Especial"},
-  {fecha:"2026-11-24", hora:"5:00 am", titulo:"Esta semana no hay oración de madrugada", detalle:"Volvemos la próxima semana.", tag:"Aviso"},
-  {fecha:"2026-11-25", hora:"7:30 pm", titulo:"Celebración de Thanksgiving", detalle:"Celebración de Acción de Gracias. ¡Los esperamos a todos!", tag:"Especial"},
-  {fecha:"2026-11-26", hora:"5:00 am", titulo:"Esta semana no hay oración de madrugada", detalle:"Volvemos la próxima semana.", tag:"Aviso"}
-];
+// ===== Contenido editable =====
+let EVENTOS = [];
 // Días en que NO hay reunión fija (se reemplaza o se suspende). Formato AAAA-MM-DD.
-const SIN_FIJO = ["2026-11-24","2026-11-25","2026-11-26"]; // Agregar aquí eventos confirmados: {fecha:"2026-12-13", hora:"5:00 pm", titulo:"...", detalle:"...", tag:"Especial"}  (todos los eventos llevan botón Regístrate, menos los "Aviso"; para quitarlo: registro:false)
+const SIN_FIJO = []; // Agregar aquí eventos confirmados: {fecha:"2026-12-13", hora:"5:00 pm", titulo:"...", detalle:"...", tag:"Especial"}  (todos los eventos llevan botón Regístrate, menos los "Aviso"; para quitarlo: registro:false)
 const MENSAJES = [];
 // d: día (0=domingo); dur en minutos; vivo: se transmite
 const REUNIONES = [
@@ -879,7 +890,6 @@ $("regForm").addEventListener("submit",e=>{
 });
 
 // Perfil
-const EJEMPLO={kind:"Miembro",fullName:"Hna. María López",phone:"(407) 555-0123",email:"maria@ejemplo.com",birthday:"1985-03-14",since:"2019",baptized:"Sí",group:"Grupo A (ejemplo)",ministries:["Adoración (New Season Worship)","Oración e Intercesión"],wantMinistries:["Evangelismo / CDA Groups"],institute:true,photo:"",example:true};
 let profile = store.get("cda-perfil") || {};
 const initials = n => (n||"?").replace(/^(Hno\.|Hna\.)\s*/,"").split(/\s+/).slice(0,2).map(w=>w[0]||"").join("").toUpperCase()||"?";
 function paintProfile(){

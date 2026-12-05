@@ -980,7 +980,6 @@ $("prayer").addEventListener("submit",e=>{e.preventDefault();const n=$("prName")
 const PASTORES=[{nombre:"Obispo Octavio Guillén",cargo:"Pastor",foto:""},{nombre:"Andrea Orellana",cargo:"Pastora Ejecutiva y directora del Instituto Bíblico",foto:""}];
 const LIDERES=[ // Igual que la sección Ministerios de cdaministry.org. Foto: "fotos/nombre.jpg"
   {min:"Adoración · New Season Worship",desc:"Alabanza, danza y equipo de medios que sirven en cada culto.",nombre:"Ángel Gómez",cargo:"Líder",foto:""},
-  {min:"Danza · New Season Worship",desc:"Ministerio de danza en los cultos, dentro de Adoración, y clases para los grupos de jóvenes.",nombre:"Gilberto Jiménez",cargo:"Líder",foto:""},
   {min:"Niños y Teens",desc:"Clases para niños y teens en inglés a la hora de la predicación del domingo, con un equipo que cuida a cada niño.",nombre:"Rosalie Tirado",cargo:"Líder",foto:""},
   {min:"Jóvenes",desc:"Clase de jóvenes en inglés a la hora de la predicación del domingo, discipulado, actividades y amistad para crecer juntos en la fe.",nombre:"Ruth Ayala",cargo:"Líder",foto:""},
   {min:"Mujeres",desc:"Discipulado y acompañamiento pastoral para las mujeres de la iglesia.",nombre:"Pastora Andrea Orellana",cargo:"Líder",foto:"fotos/avatar-andrea-orellana.jpg?v=3"},
@@ -989,7 +988,8 @@ const LIDERES=[ // Igual que la sección Ministerios de cdaministry.org. Foto: "
   {min:"Evangelismo · CDA Groups",desc:"Grupos pequeños y CDA en los Hogares para alcanzar a nuestra comunidad.",nombre:"Obispo Octavio Guillén",cargo:"Coordina",foto:"fotos/avatar-octavio-guillen.jpg?v=3"},
   {min:"Bienvenida y ujieres",desc:"Te reciben desde el estacionamiento, te dan la bienvenida y preparan el café.",nombre:"Alexander y Rebeca Ayala",cargo:"Líderes",foto:""},
   {min:"Administración",desc:"Coordina la administración de la iglesia y apoya a los pastores y ministerios.",nombre:"Ivelisse Negrón",cargo:"Líder administrativa",foto:""},
-  {min:"Comunicación",desc:"Redes sociales, anuncios y contenido de la iglesia.",nombre:"Marilyn Cardona",cargo:"Líder",foto:""}
+  {min:"Comunicación",desc:"Redes sociales, anuncios y contenido de la iglesia.",nombre:"Marilyn Cardona",cargo:"Líder",foto:""},
+  {min:"Liderazgo",desc:"Sirve junto a los pastores y al equipo de líderes de CDA.",nombre:"Gilberto Jiménez",cargo:"Líder",foto:""}
 ];
 function renderPeople(el,list){el.innerHTML="";list.forEach(p=>{const d=document.createElement("div");d.className="person";const ph=document.createElement("div");ph.className="ph";if(p.foto){ph.style.backgroundImage="url('"+p.foto+"')";ph.setAttribute("role","img");ph.setAttribute("aria-label",p.nombre)}else{ph.textContent=p.nombre.replace(/^(Obispo|Pastora?|Hno\.|Hna\.)\s+/,"").split(/\s+/).filter(w=>w!=="y").map(w=>w[0]).slice(0,2).join("")}const t=document.createElement("div");const b=document.createElement("b");b.textContent=p.nombre;const s=document.createElement("small");s.textContent=p.cargo;t.append(b,s);d.append(ph,t);el.append(d)})}
 function iniciales(n){return n.replace(/^(Obispo|Pastora?|Hno\.|Hna\.)\s+/,"").split(/\s+/).filter(w=>w!=="y").map(w=>w[0]).slice(0,2).join("")}

@@ -304,7 +304,11 @@ h1,h2,h3{font-family:var(--display);font-weight:800;letter-spacing:-.02em}
 .tg-card.tg-destacado p{color:#171a21}
 .tg-card.tg-destacado .tg-verse{border-left-color:#171a21}
 .tg-card.tg-destacado .tg-verse b{color:#171a21}
-.tg-wrap .tg-card+.tg-card{margin-top:16px}
+.tg-wrap .tg-card~.tg-card{margin-top:16px}
+.tg-card.tg-regalo{background:linear-gradient(135deg,#f0643c 0%,#e0452b 100%)}
+.tg-card.tg-regalo h2,.tg-card.tg-regalo p,.tg-card.tg-regalo .tg-eyebrow{color:#fff}
+.tg-card.tg-regalo .tg-eyebrow svg{stroke:#fff}
+.tg-card.tg-regalo .regbtn{align-self:flex-start;background:#fff;color:#171a21;border:0;border-radius:999px;padding:11px 22px;font-weight:700;cursor:pointer;font-size:1rem;box-shadow:none}
 .tg-card.tg-temporada{background:linear-gradient(135deg,#fff6d6 0%,#e9f6ef 100%)}
 .tg-card.tg-temporada .tg-eyebrow svg{stroke:#c0392b}
 </style>
@@ -315,6 +319,13 @@ h1,h2,h3{font-family:var(--display);font-weight:800;letter-spacing:-.02em}
   <p class="tg-verse">“Haced esto en memoria de mí.” <b>Lucas 22:19 · RVR1960</b></p>
 </div>
 <script>(function(){var e=document.getElementById('santacena20261206'),n=new Date();if(e&&(n<new Date(e.dataset.desde)||n>new Date(e.dataset.hasta)))e.remove()})();</script>
+<div class="tg-card tg-destacado tg-regalo" id="regalo20261220" data-desde="2026-12-01T00:00:00-05:00" data-hasta="2026-12-20T23:59:59-05:00">
+  <span class="tg-eyebrow"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8S10.5 3 7.5 4.5 9 8 12 8zM12 8s1.5-5 4.5-3.5S15 8 12 8z"/></svg>Domingo 20 de diciembre · 1:30 pm</span>
+  <h2>Mi Mejor Regalo</h2>
+  <p>Especial de Navidad de CDA Casa del Alfarero. ¡Te esperamos con toda tu familia! Regístrate gratis para saber cuántos vienen.</p>
+  <button type="button" class="regbtn" data-reg="2026-12-20|Mi Mejor Regalo · Especial de Navidad">Regístrate</button>
+</div>
+<script>(function(){var e=document.getElementById('regalo20261220'),n=new Date();if(e&&(n<new Date(e.dataset.desde)||n>new Date(e.dataset.hasta)))e.remove()})();</script>
 <div class="tg-card tg-temporada" id="navidad2026" data-desde="2026-12-01T00:00:00-05:00" data-hasta="2026-12-26T23:59:59-05:00">
   <span class="tg-eyebrow"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg>Navidad 2026</span>
   <h2>¡Feliz Navidad, familia CDA!</h2>
@@ -751,7 +762,8 @@ h1,h2,h3{font-family:var(--display);font-weight:800;letter-spacing:-.02em}
 <script>
 // ===== Contenido editable =====
 let EVENTOS = [
-  {fecha:"2026-12-06", hora:"12:00 pm", titulo:"Culto dominical con Santa Cena", detalle:"Celebramos juntos la Santa Cena del Señor. ¡Te esperamos!", tag:"Especial", registro:false}
+  {fecha:"2026-12-06", hora:"12:00 pm", titulo:"Culto dominical con Santa Cena", detalle:"Celebramos juntos la Santa Cena del Señor. ¡Te esperamos!", tag:"Especial", registro:false},
+  {fecha:"2026-12-20", hora:"1:30 pm", titulo:"Mi Mejor Regalo · Especial de Navidad", detalle:"Especial de Navidad de CDA Casa del Alfarero. ¡Te esperamos con toda tu familia!", tag:"Especial"}
 ];
 // Días en que NO hay reunión fija (se reemplaza o se suspende). Formato AAAA-MM-DD.
 const SIN_FIJO = ["2026-12-06"]; // Agregar aquí eventos confirmados: {fecha:"2026-12-13", hora:"5:00 pm", titulo:"...", detalle:"...", tag:"Especial"}  (todos los eventos llevan botón Regístrate, menos los "Aviso"; para quitarlo: registro:false)

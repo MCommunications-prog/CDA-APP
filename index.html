@@ -852,7 +852,7 @@ function updVideo(isLive){
 $("vidSwap").addEventListener("click",()=>{forceLast=!forceLast;vidMode=null;tick()});
 // Botón de preguntas
 const sheet=$("sheet");
-$("fab").addEventListener("click",()=>{sheet.hidden=false;$("sheetClose").focus()});
+$("fab").addEventListener("click",()=>{if(window.CDABot){CDABot.abrir();return}sheet.hidden=false;$("sheetClose").focus()});
 $("sheetClose").addEventListener("click",()=>{sheet.hidden=true;$("fab").focus()});
 sheet.addEventListener("click",e=>{if(e.target===sheet)sheet.hidden=true});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")sheet.hidden=true});
@@ -1027,5 +1027,7 @@ if(LIDERES.length){const el=document.getElementById("lideres");el.innerHTML="";L
 <script>
 if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
 </script>
+<script>window.CDA_ASISTENTE={plataforma:"app",hoja:"https://script.google.com/macros/s/AKfycbw-zcyu8wpUvZtUj7t_XL_ZbPlL39O_3JqJW18eXIGAOZuATd5KVYjqDSXmknMXVgOpGw/exec"};</script>
+<script src="asistente.js?v=1" defer></script>
 </body>
 </html>

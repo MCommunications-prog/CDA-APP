@@ -1,0 +1,499 @@
+/* Asistente CDA: responde preguntas al instante con información oficial de CDA Casa del Alfarero.
+   Gratis y sin servidor: todo corre en el navegador con respuestas preparadas.
+   El MISMO archivo va en la web (cdaministry.org) y en la app (app.cdaministry.org).
+   Configuración (antes de cargar este archivo):
+     window.CDA_ASISTENTE = { plataforma: "web" | "app", hoja: "URL /exec del Apps Script" }
+   Para actualizar datos: editar DATOS y EVENTOS aquí abajo, y copiar el archivo a los dos repos. */
+(function () {
+  "use strict";
+  var CFG = window.CDA_ASISTENTE || {};
+  var APP = CFG.plataforma === "app";
+
+  // ---------- Datos oficiales (fuente: cda-datos/datos-verificados.md) ----------
+  var TEL = "(321) 315-1506", TEL_URI = "+13213151506";
+  var CORREO = "cdaorlandoministry@gmail.com";
+  var DIR = "9227 2nd Avenue, Suite 3, Orlando, FL 32824";
+  var GMAPS = "https://www.google.com/maps/search/?api=1&query=9227+2nd+Avenue+Orlando+FL+32824";
+  var AMAPS = "https://maps.apple.com/?q=CDA+Casa+del+Alfarero&address=9227+2nd+Avenue,+Orlando,+FL+32824";
+  var YT = "https://www.youtube.com/@cdaministry4488";
+  var IG = "https://ig.me/m/cdaministry";
+  var FB = "https://www.facebook.com/share/18eT1Du1uz/";
+  var ZEFFY = "https://www.zeffy.com/es-US/donation-form/diezmos-y-ofrendas-cda";
+  var CITA = "https://calendar.google.com/calendar/appointments/schedules/AcZssZ3XdiZ4Gpck4za2HxzRnJJLzhEE5i2UcFqQXtQ54cqjdw5QikseNaf2wcPoY4D20Ffa-9sT3aAE";
+  var CTS = "ctscdaorlando@gmail.com";
+
+  // Reuniones fijas (hora de Orlando). d: 0 = domingo
+  var FIJOS = [
+    { d: 0, h: 12, m: 0, dur: 90, n: "Culto dominical (en español)" },
+    { d: 1, h: 19, m: 0, dur: 180, n: "Instituto Bíblico" },
+    { d: 2, h: 5, m: 0, dur: 60, n: "Oración por videollamada" },
+    { d: 3, h: 19, m: 30, dur: 90, n: "Estudio bíblico y oración (en el templo y por Zoom)" },
+    { d: 4, h: 5, m: 0, dur: 60, n: "Oración por videollamada" }
+  ];
+  // Eventos especiales. reemplaza: ocupa el lugar del culto fijo de esa hora. reg: texto del botón Regístrate de la página
+  var EVENTOS = [
+    { f: "2026-12-06", h: 12, m: 0, dur: 90, n: "Culto dominical con Santa Cena", txt: "Celebramos juntos la Santa Cena del Señor. ¡Ven con tu familia!", reemplaza: true },
+    { f: "2026-12-20", h: 13, m: 30, dur: 120, n: "Mi Mejor Regalo · Especial de Navidad", txt: "Especial de Navidad de CDA Casa del Alfarero. ¡Te esperamos con toda tu familia! La entrada es gratis; regístrate para saber cuántos vienen.", reg: "Mi Mejor Regalo" }
+  ];
+
+  var DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+  var MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+
+  // ---------- Hora de Orlando ----------
+  function ahoraOrlando() {
+    var p = {};
+    try {
+      new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+        .formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
+      var y = +p.year, mo = +p.month, d = +p.day;
+      return { fecha: new Date(Date.UTC(y, mo - 1, d)), min: (+p.hour % 24) * 60 + +p.minute };
+    } catch (e) {
+      var n = new Date();
+      return { fecha: new Date(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate())), min: n.getHours() * 60 + n.getMinutes() };
+    }
+  }
+  function ymd(f) { return f.toISOString().slice(0, 10); }
+  function masDias(f, k) { return new Date(f.getTime() + k * 864e5); }
+  function hora(h, m) { var ap = h >= 12 ? "pm" : "am", hh = h % 12 || 12; return hh + ":" + (m < 10 ? "0" : "") + m + " " + ap; }
+  function fechaLarga(f) { return DIAS[f.getUTCDay()] + " " + f.getUTCDate() + " de " + MESES[f.getUTCMonth()]; }
+  function itemsDelDia(f) {
+    var k = ymd(f), ev = EVENTOS.filter(function (e) { return e.f === k; });
+    var fijos = FIJOS.filter(function (r) {
+      return r.d === f.getUTCDay() && !ev.some(function (e) { return e.reemplaza && e.h === r.h && e.m === r.m; });
+    });
+    return fijos.concat(ev).sort(function (a, b) { return (a.h * 60 + a.m) - (b.h * 60 + b.m); });
+  }
+  function proximos(cuantos) {
+    var now = ahoraOrlando(), out = [];
+    for (var k = 0; k < 9 && out.length < cuantos; k++) {
+      var f = masDias(now.fecha, k);
+      itemsDelDia(f).forEach(function (r) {
+        var ini = r.h * 60 + r.m;
+        if (out.length >= cuantos) return;
+        if (k > 0 || ini + r.dur > now.min) out.push({ r: r, f: f, k: k, ya: k === 0 && ini <= now.min });
+      });
+    }
+    return out;
+  }
+  function cuandoTexto(x) {
+    if (x.ya) return "<b>ahora mismo</b> (empezó a las " + hora(x.r.h, x.r.m) + ")";
+    var dia = x.k === 0 ? "hoy" : x.k === 1 ? "mañana" : "el " + fechaLarga(x.f);
+    return "<b>" + dia + " a las " + hora(x.r.h, x.r.m) + "</b>";
+  }
+  function eventosFuturos() {
+    var hoy = ymd(ahoraOrlando().fecha);
+    return EVENTOS.filter(function (e) { return e.f >= hoy; });
+  }
+
+  // ---------- Acciones (botones dentro de las respuestas) ----------
+  function ir(web, app) { return { ir: APP ? app : web }; }
+  var A = {
+    vivo: function () { return Object.assign({ t: "Ver el culto en vivo" }, ir("#en-vivo", "vivo")); },
+    youtube: { t: "Abrir YouTube", href: YT },
+    gmaps: { t: "Google Maps", href: GMAPS },
+    amaps: { t: "Apple Maps", href: AMAPS },
+    zeffy: { t: "Ofrendar con tarjeta", href: ZEFFY, fuerte: true },
+    ofrendar: function () { return Object.assign({ t: "Ver formas de ofrendar" }, ir("#ofrendar", "ofrendar")); },
+    cita: { t: "Agenda tu cita", href: CITA, fuerte: true },
+    llamar: { t: "Llamar " + TEL, href: "tel:" + TEL_URI },
+    texto: { t: "Enviar texto", href: "sms:" + TEL_URI },
+    correo: { t: "Enviar correo", href: "mailto:" + CORREO },
+    ig: { t: "Instagram", href: IG },
+    fb: { t: "Facebook", href: FB },
+    orar: { t: "Escribir mi pedido de oración", form: "oracion", fuerte: true },
+    preguntar: { t: "Enviar mi pregunta a la iglesia", form: "pregunta", fuerte: true },
+    calendario: function () { return Object.assign({ t: "Ver calendario" }, ir("#horarios", "calendario")); },
+    ministerios: function () { return Object.assign({ t: "Ver ministerios" }, ir("#ministerios", "visitanos")); },
+    perfil: function () { return APP ? { t: "Llenar mi perfil", ir: "perfil", fuerte: true } : { t: "Abrir la app de CDA", href: "https://app.cdaministry.org/#perfil", fuerte: true }; },
+    visita: function () { return Object.assign({ t: "Planifica tu visita" }, ir("#visitanos", "visitanos")); }
+  };
+  function acc(x) { return typeof x === "function" ? x() : x; }
+
+  // ---------- Respuestas ----------
+  var LISTA_HORARIOS =
+    "<ul><li><b>Domingo 12:00 pm</b>: culto dominical (en español)</li>" +
+    "<li><b>Lunes 7:00 a 10:00 pm</b>: Instituto Bíblico (CTS)</li>" +
+    "<li><b>Martes y jueves 5:00 am</b>: oración por videollamada</li>" +
+    "<li><b>Miércoles 7:30 pm</b>: estudio bíblico y oración, en el templo y por Zoom</li></ul>";
+
+  function rProximo() {
+    var p = proximos(2);
+    if (!p.length) return { h: "Aquí tienes nuestros horarios:" + LISTA_HORARIOS, a: [A.calendario] };
+    var h = "Nuestra próxima reunión es " + cuandoTexto(p[0]) + ": " + p[0].r.n + ".";
+    if (p[1]) h += "<br>Después: " + p[1].r.n + ", " + cuandoTexto(p[1]).replace(/<\/?b>/g, "") + ".";
+    var a = [A.calendario];
+    if (/culto/i.test(p[0].r.n)) a.unshift(A.vivo, A.gmaps);
+    if (/videollamada/i.test(p[0].r.n)) h += "<br>Para conectarte a la oración, escríbenos y te mandamos la información.";
+    if (/Zoom/i.test(p[0].r.n)) h += "<br>Para el enlace de Zoom, escríbenos.";
+    return { h: h, a: a };
+  }
+  function rDia(f, etiqueta) {
+    var it = itemsDelDia(f);
+    if (!it.length) return { h: "El " + DIAS[f.getUTCDay()] + " no tenemos reunión fija en la iglesia. Estos son nuestros horarios:" + LISTA_HORARIOS, a: [A.calendario] };
+    var h = (etiqueta ? etiqueta.charAt(0).toUpperCase() + etiqueta.slice(1) + " (" + fechaLarga(f) + ")" : "El " + DIAS[f.getUTCDay()]) + " tenemos:<ul>" +
+      it.map(function (r) { return "<li><b>" + hora(r.h, r.m) + "</b>: " + r.n + "</li>"; }).join("") + "</ul>";
+    if (it.some(function (r) { return /videollamada/.test(r.n); })) h += "Para conectarte a la oración, escríbenos y te mandamos la información.";
+    return { h: h, a: [A.calendario] };
+  }
+  function rEventos() {
+    var ev = eventosFuturos();
+    if (!ev.length) return { h: "Por ahora no hay eventos especiales anunciados. Te esperamos en nuestras reuniones de siempre:" + LISTA_HORARIOS, a: [A.calendario, A.ig] };
+    var h = "Estos son los próximos eventos especiales:<ul>" + ev.map(function (e) {
+      var f = new Date(e.f + "T00:00:00Z");
+      return "<li><b>" + e.n + "</b><br>" + fechaLarga(f) + ", " + hora(e.h, e.m) + ". " + e.txt + "</li>";
+    }).join("") + "</ul>";
+    var a = [];
+    ev.forEach(function (e) { if (e.reg) a.push({ t: "Regístrate: " + e.reg, reg: e.reg, fuerte: true }); });
+    a.push(A.calendario);
+    return { h: h, a: a };
+  }
+
+  // k: palabras clave (con su peso). Frases con espacio valen si aparecen completas.
+  var TEMAS = [
+    { id: "saludo", chip: null, k: { hola: 3, buenas: 3, "buenos dias": 3, "buenas tardes": 3, "buenas noches": 3, bendicion: 2, saludo: 2, hey: 2, hi: 2, hello: 2, dios: 0.5, paz: 1 },
+      r: function () { return { h: "¡Hola! Bendiciones 🙌 ¿En qué te puedo ayudar? Toca un tema o escribe tu pregunta.", chips: true }; } },
+    { id: "gracias", k: { gracia: 3, amen: 3, bendiga: 2, perfecto: 2, excelente: 2, ok: 1, listo: 1, chevere: 2, genial: 2 },
+      r: function () { return { h: "¡Amén! Gracias a ti. Si tienes otra pregunta, aquí estoy. ¡Dios te bendiga!" }; } },
+    { id: "proximo", chip: "¿Cuándo es la próxima reunión?", k: { proximo: 3, proxima: 3, siguiente: 3, "esta semana": 3, ahorita: 2, ahora: 1.5 },
+      r: rProximo },
+    { id: "horarios", chip: "Horarios", k: { horario: 3, hora: 2, service: 3, time: 2, cuando: 1, reunion: 2, reunen: 2, servicio: 2, culto: 1.5, cultos: 2, misa: 2, dia: 1, semana: 1, abren: 2, actividade: 1.5, programa: 1.5 },
+      r: function () { return { h: "Nuestros horarios (hora de Orlando):" + LISTA_HORARIOS + "El culto del domingo dura alrededor de hora y media (12:00 a 1:30 pm).", a: [A.calendario, A.vivo] }; } },
+    { id: "domingo", k: { domingo: 3, dominical: 3, "culto dominical": 2, "12 pm": 2, mediodia: 2, dura: 2, "cuanto dura": 2, termina: 4, terminan: 4, "que esperar": 3, orden: 1 },
+      r: function () {
+        return { h: "El culto dominical es los <b>domingos a las 12:00 pm</b> y es en español. Así es un domingo:<ul>" +
+          "<li><b>11:30 am</b>: los ujieres te reciben desde el estacionamiento y hay café en la entrada.</li>" +
+          "<li><b>12:00 pm</b>: alabanza y adoración, ofrenda y testimonios.</li>" +
+          "<li><b>12:50 pm</b>: predicación. Los niños, teens y jóvenes pasan a su clase en inglés.</li>" +
+          "<li><b>1:20 pm</b>: ministración y oración.</li><li><b>1:30 pm</b>: cierre. ¡Quédate a conocer a la familia!</li></ul>", a: [A.gmaps, A.vivo] };
+      } },
+    { id: "visita", chip: "Es mi primera visita", k: { primera: 3, "primera vez": 4, nuevo: 2, nueva: 2, visitar: 3, visita: 2, visitante: 3, conocer: 2, llegar: 1, cafe: 2, estacionamiento: 3, parqueo: 3, parking: 3, estacionar: 3 },
+      r: function () {
+        return { h: "¡Qué alegría que quieras visitarnos! Te esperamos el <b>domingo a las 12:00 pm</b> en " + DIR + ". Desde las 11:30 am los ujieres te reciben en el estacionamiento y hay café en la entrada. El culto es en español y dura hora y media. Si traes niños, a la hora de la predicación pasan a su clase en inglés.", a: [A.gmaps, A.amaps, A.visita] };
+      } },
+    { id: "direccion", chip: "¿Dónde están?", k: { donde: 3, direccion: 3, ubicacion: 3, ubicado: 3, ubican: 3, queda: 2, quedan: 3, dnde: 3, donde: 3, mapa: 3, llego: 3, llegar: 2, address: 3, lugar: 1.5, templo: 1.5, iglesia: 0.5, gps: 3, orlando: 1 },
+      r: function () { return { h: "Estamos en <b>" + DIR + "</b> (CDA Casa del Alfarero). Hay estacionamiento y los ujieres te reciben desde ahí.", a: [A.gmaps, A.amaps] }; } },
+    { id: "vivo", chip: "Ver en vivo", k: { vivo: 3, "en vivo": 3, transmision: 3, transmiten: 3, youtube: 3, online: 2, "en linea": 2, internet: 2, virtual: 2, ver: 1, video: 2, grabado: 2, predicacion: 1.5, mensaje: 1, live: 3, facebook: 0.5 },
+      r: function () { return { h: "Transmitimos el culto dominical en vivo por YouTube, los <b>domingos a las 12:00 pm</b>, en el canal <b>@cdaministry4488</b>. Ahí también están los cultos anteriores.", a: [A.vivo, A.youtube] }; } },
+    { id: "ofrendar", chip: "Ofrendar", k: { ofrenda: 3, ofrendar: 3, diezmo: 3, diezmar: 3, donar: 3, donacion: 3, dar: 1, zelle: 3, paypal: 3, zeffy: 3, tarjeta: 2, pagar: 1.5, pago: 1.5, dinero: 2, apoyar: 1.5, aportar: 2, misiones: 2, sembrar: 2, siembra: 2, cheque: 2, "apple pay": 3, "google pay": 3 },
+      r: function () {
+        return { h: "¡Gracias por tu generosidad! Puedes ofrendar así:<ul>" +
+          "<li><b>Con tarjeta, Apple Pay o Google Pay</b> (en línea, sin comisión): escoge Diezmo, Ofrenda, Ofrenda de amor a los pastores, Misiones o CDA Groups.</li>" +
+          "<li><b>Zelle</b> (sin comisión): oficinacdaorlando@hotmail.com</li>" +
+          "<li><b>PayPal</b>: @CDA ORLANDO INC.</li>" +
+          "<li><b>En el culto</b> del domingo.</li></ul>En el memo escribe “Diezmo”, “Ofrenda” o el proyecto.", a: [A.zeffy, A.ofrendar] };
+      } },
+    { id: "ninos", chip: "Clases para niños", k: { nino: 3, ninos: 3, hijo: 3, hija: 3, hijos: 3, teen: 3, teens: 3, adolescente: 3, joven: 3, jovenes: 3, juventud: 3, kids: 3, youth: 3, salon: 2, escuelita: 3, bebe: 2, clase: 1.5, familia: 1 },
+      r: function () { return { h: "Los domingos, a la hora de la predicación (12:50 pm), los <b>niños, teens y jóvenes</b> pasan cada uno a su salón para su clase, <b>en inglés</b>. Los adultos se quedan en el culto con el pastor. Hay un equipo que cuida a cada niño.", a: [A.ministerios] }; } },
+    { id: "idioma", k: { ingles: 3, english: 3, espanol: 3, spanish: 3, idioma: 3, language: 3, bilingue: 3, habla: 1 },
+      r: function () { return { h: "El culto dominical es <b>en español</b>. Las clases de niños, teens y jóvenes (a la hora de la predicación) son <b>en inglés</b>." }; } },
+    { id: "miercoles", k: { miercoles: 3, estudio: 3, "estudio biblico": 3, zoom: 3, hibrido: 3, biblia: 1.5 },
+      r: function () { return { h: "Los <b>miércoles a las 7:30 pm</b> tenemos estudio bíblico y oración para toda la congregación. Es híbrido: puedes venir al templo o conectarte por Zoom. Para el enlace de Zoom, escríbenos.", a: [A.texto, A.correo] }; } },
+    { id: "oracion5", k: { madrugada: 3, temprano: 3, "5 am": 3, "5am": 3, videollamada: 3, martes: 2, jueves: 2, intercesion: 2, conectarme: 2, conectar: 1.5 },
+      r: function () { return { h: "Los <b>martes y jueves a las 5:00 am</b> oramos juntos por videollamada desde casa. Si quieres la información para conectarte, escríbenos y te la mandamos.", a: [A.texto, A.correo, A.orar] }; } },
+    { id: "pedido", chip: "Pedir oración", k: { orar: 3, oracion: 2.5, pedido: 3, "oren por": 4, "oracion por": 3, enfermo: 3, enferma: 3, enfermedad: 3, salud: 2, necesito: 1, ayuda: 1, problema: 2, triste: 3, sanidad: 3, "por mi": 1, hospital: 3, peticion: 3, oremos: 3 },
+      r: function () { return { h: "Será un privilegio orar por ti 🙏 Escribe tu pedido aquí y lo recibe el equipo pastoral de CDA. Solo el equipo de la iglesia lo ve. También oramos juntos los martes y jueves a las 5:00 am por videollamada.", a: [A.orar, A.llamar] }; } },
+    { id: "instituto", chip: "Instituto Bíblico", k: { instituto: 3, cts: 3, teologia: 3, teologico: 3, estudiar: 2, curso: 2, cursos: 2, lunes: 2, seminario: 3, formacion: 2, ministerial: 2, matricula: 3, inscribirme: 1 },
+      r: function () { return { h: "El <b>Instituto Bíblico</b> es los <b>lunes de 7:00 a 10:00 pm</b>: formación bíblica y ministerial con el CTS, Centro Híbrido Orlando, presencial y en línea. Lo dirige la Pastora Andrea Orellana. Para inscribirte o preguntar, escribe a <b>" + CTS + "</b>.", a: [{ t: "Escribir al Instituto", href: "mailto:" + CTS, fuerte: true }] }; } },
+    { id: "cita", chip: "Cita con el pastor", k: { cita: 3, consejeria: 3, consejo: 3, aconsejar: 3, "hablar con el pastor": 4, "con el pastor": 2, reunirme: 3, consulta: 2, agendar: 3, appointment: 3, matrimonio: 2, consejero: 3 },
+      r: function () {
+        return { h: "Puedes agendar una cita de <b>30 minutos</b> con el Obispo Octavio Guillén, en el templo o por video (Google Meet). Horarios (hora de Orlando):<ul>" +
+          "<li><b>Martes</b>: 9:00 am a 12:00 pm y 6:00 a 8:00 pm</li><li><b>Miércoles</b>: 6:00 a 7:00 pm</li><li><b>Viernes</b>: 6:00 a 8:00 pm</li></ul>La confirmación y el enlace de Meet te llegan a tu correo.", a: [A.cita] };
+      } },
+    { id: "pastores", k: { pastor: 2.5, pastora: 3, pastores: 3, obispo: 3, octavio: 3, andrea: 3, guillen: 3, orellana: 3, lider: 1, quien: 1, dirige: 2 },
+      r: function () { return { h: "Nuestros pastores son el <b>Obispo Octavio Guillén</b>, pastor principal, y la <b>Pastora Andrea Orellana</b>, pastora ejecutiva y directora del Instituto Bíblico. Si quieres hablar con el pastor, puedes agendar una cita.", a: [A.cita] }; } },
+    { id: "ministerios", chip: "Ministerios", k: { ministerio: 3, ministerios: 3, servir: 3, sirvo: 2, voluntario: 3, ayudar: 1.5, involucrar: 3, alabanza: 2.5, adoracion: 2.5, musica: 3, coro: 3, cantar: 3, danza: 3, ujier: 3, ujieres: 3, mujeres: 3, damas: 3, hombres: 3, caballeros: 3, evangelismo: 3, grupo: 2, grupos: 2, "cda groups": 3, hogares: 3, celula: 3, medios: 2, comunicacion: 2 },
+      r: function () {
+        return { h: "¡Hay un lugar para ti! Nuestros ministerios:<ul>" +
+          "<li>Adoración · New Season Worship (alabanza, danza y medios)</li><li>Niños y Teens</li><li>Jóvenes</li><li>Mujeres</li><li>Hombres</li>" +
+          "<li>Oración e intercesión</li><li>Evangelismo · CDA Groups y CDA en los Hogares</li><li>Bienvenida y ujieres</li><li>Comunicación</li></ul>" +
+          "Para servir, llena tu perfil en la app y marca dónde te gustaría servir. Te contactamos.", a: [A.perfil, A.ministerios] };
+      } },
+    { id: "eventos", chip: "Próximos eventos", k: { evento: 3, eventos: 3, actividad: 2.5, especial: 2, navidad: 3, navideno: 3, christmas: 3, "mi mejor regalo": 4, regalo: 2, "santa cena": 4, cena: 2, comunion: 3, celebracion: 1.5, fiesta: 2, programa: 1, concierto: 2 },
+      r: rEventos },
+    { id: "registro", k: { registro: 3, registrar: 3, registrarme: 3, inscribir: 3, inscripcion: 3, boleto: 3, entrada: 2, ticket: 3, apuntarme: 3, cupo: 2, reservar: 2, gratis: 1.5, cuesta: 1.5, costo: 1.5 },
+      r: function () {
+        var ev = eventosFuturos().filter(function (e) { return e.reg; });
+        if (!ev.length) return rEventos();
+        var e = ev[0], f = new Date(e.f + "T00:00:00Z");
+        return { h: "Para <b>" + e.n + "</b> (" + fechaLarga(f) + ", " + hora(e.h, e.m) + ") toca <b>Regístrate</b>. Es gratis: pones tu nombre y cuántos vienen, y te llega tu boleto con código para la entrada.", a: [{ t: "Regístrate: " + e.reg, reg: e.reg, fuerte: true }] };
+      } },
+    { id: "contacto", chip: "Hablar con una persona", k: { telefono: 3, llamar: 3, numero: 3, contacto: 3, contactar: 3, comunicar: 2, correo: 3, email: 3, mail: 2, whatsapp: 3, texto: 2, mensaje: 1, persona: 3, humano: 3, alguien: 2, oficina: 3, redes: 3, instagram: 3, facebook: 2.5, escribir: 1.5, hablar: 1.5 },
+      r: function () { return { h: "¡Con gusto te atendemos! Llámanos o envíanos un texto al <b>" + TEL + "</b>, escribe a <b>" + CORREO + "</b>, o búscanos en Instagram (@cdaministry) y Facebook. También puedes dejar tu pregunta aquí y te respondemos.", a: [A.llamar, A.texto, A.correo, A.ig, A.fb, A.preguntar] }; } },
+    { id: "nosotros", k: { quienes: 1, "quienes son": 2, "que iglesia": 4, "que tipo de iglesia": 4, denominacion: 3, "iglesia de dios": 4, cristiana: 2, evangelica: 3, pentecostal: 3, catolica: 2, creen: 3, creencia: 3, historia: 3, "casa del alfarero": 3, alfarero: 2, nombre: 1.5, significa: 2, anos: 1.5, vasijas: 3, lema: 3, vision: 2, mision: 1.5 },
+      r: function () { return { h: "Somos <b>CDA Casa del Alfarero</b>, una iglesia hispana de la <b>Iglesia de Dios</b>, Región Sureste Hispana, con más de diez años en Orlando. Somos una familia de muchas naciones. Nuestro lema: <i>“Transformados en las manos del Alfarero”</i> (Proyecto Vasijas Nuevas), inspirado en Jeremías 18:3-4.", a: [A.visita] }; } },
+    { id: "pastoral", k: { bautismo: 3, bautizar: 3, bautizarme: 3, bautizo: 3, boda: 3, casarme: 3, casar: 2, membresia: 3, miembro: 2.5, presentacion: 2, "presentar a mi": 3, funeral: 3, dedicar: 2, consejeria: 1 },
+      r: function () { return { h: "Para eso lo mejor es hablar directamente con el pastor. Agenda una cita y él te orienta sobre los pasos. Si quieres ser miembro, también puedes llenar tu perfil en la app.", a: [A.cita, A.perfil, A.llamar] }; } },
+    { id: "app", k: { app: 3, aplicacion: 3, descargar: 3, instalar: 3, celular: 1.5, telefono: 0.5, perfil: 2.5, iphone: 2, android: 2, pagina: 1, web: 1.5 },
+      r: function () {
+        return APP
+          ? { h: "En la sección <b>Perfil</b> de esta app puedes contarnos de ti (miembro o visita) y dónde te gustaría servir. Lo recibe la oficina de CDA.", a: [A.perfil] }
+          : { h: "La app de CDA es gratis: abre <b>app.cdaministry.org</b> en tu celular y escoge “Agregar a pantalla de inicio”. Ahí tienes el culto en vivo, el calendario, ofrendas y tu perfil.", a: [{ t: "Abrir la app", href: "https://app.cdaministry.org", fuerte: true }] };
+      } }
+  ];
+
+  // ---------- Comprensión del texto ----------
+  var VACIAS = " que de la el los las un una unos unas y o a e en es son por para con se me mi mis te tu tus su sus le les lo al del como hay tiene tienen tengo ustedes usted yo quiero quisiera saber puedo puede podria cual cuales si no muy mas este esta estos esas eso ese the is ";
+  function norm(s) { return String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ñ/g, "n").replace(/[^a-z0-9]+/g, " ").trim(); }
+  function raiz(w) { if (w.length > 3 && w.slice(-1) === "s") w = w.slice(0, -1); if (w.length > 4 && w.slice(-1) === "e") w = w.slice(0, -1); return w; }
+  function palabras(s) { return norm(s).split(" ").filter(function (w) { return w && VACIAS.indexOf(" " + w + " ") < 0; }).map(raiz); }
+  function lev(a, b, max) {
+    if (Math.abs(a.length - b.length) > max) return max + 1;
+    var prev = [], i, j;
+    for (j = 0; j <= b.length; j++) prev[j] = j;
+    for (i = 1; i <= a.length; i++) {
+      var cur = [i], mn = i;
+      for (j = 1; j <= b.length; j++) {
+        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        if (cur[j] < mn) mn = cur[j];
+      }
+      if (mn > max) return max + 1;
+      prev = cur;
+    }
+    return prev[b.length];
+  }
+  // Prepara las palabras clave una sola vez
+  TEMAS.forEach(function (t) {
+    var vistos = {};
+    t.kk = [];
+    Object.keys(t.k).forEach(function (k) {
+      var n = norm(k).split(" ").map(raiz).join(" ");
+      if (vistos[n]) { vistos[n].p = Math.max(vistos[n].p, t.k[k]); return; }
+      vistos[n] = { w: n, frase: n.indexOf(" ") > 0, p: t.k[k] };
+      t.kk.push(vistos[n]);
+    });
+    t.exactas = vistos;
+  });
+  function puntuar(texto) {
+    var ws = palabras(texto), plano = " " + norm(texto).split(" ").map(raiz).join(" ") + " ";
+    return TEMAS.map(function (t) {
+      var s = 0;
+      t.kk.forEach(function (k) {
+        if (k.frase) { if (plano.indexOf(" " + k.w + " ") >= 0) s += k.p; return; }
+        var hit = 0;
+        ws.forEach(function (w) {
+          if (w === k.w) hit = 1;
+          else if (!hit && w.length >= 5 && k.w.length >= 5 && !t.exactas[w]) {
+            var max = Math.min(w.length, k.w.length) >= 8 ? 2 : 1;
+            if (lev(w, k.w, max) <= max) hit = Math.max(hit, 0.8);
+          }
+        });
+        s += hit * k.p;
+      });
+      return { t: t, s: s };
+    }).sort(function (a, b) { return b.s - a.s; });
+  }
+  function diaPedido(texto) {
+    var n = " " + norm(texto) + " ", now = ahoraOrlando();
+    if (/ hoy /.test(n)) return { f: now.fecha, et: "hoy" };
+    if (/ manana /.test(n) && !/ (en|por|de) la manana /.test(n)) return { f: masDias(now.fecha, 1), et: "mañana" };
+    var nombres = ["domingo", "lunes", "martes", "miercoles", "jueves", "viernes", "sabado"];
+    for (var i = 0; i < 7; i++) if (n.indexOf(" " + nombres[i]) >= 0) {
+      var k = (i - now.fecha.getUTCDay() + 7) % 7;
+      return { f: masDias(now.fecha, k), et: null };
+    }
+    return null;
+  }
+  function responder(texto) {
+    var ranking = puntuar(texto), top = ranking[0], dia = diaPedido(texto);
+    // Preguntas por un día concreto ("¿hay culto el sábado?", "¿qué hay hoy?")
+    var DIA_TEMA = { domingo: [0], instituto: [1], oracion5: [2, 4], miercoles: [3] };
+    if (dia) {
+      var propio = DIA_TEMA[top.t.id];
+      if (top.s < 3 || /^(horarios|proximo)$/.test(top.t.id) || (propio && propio.indexOf(dia.f.getUTCDay()) < 0) || dia.et) return rDia(dia.f, dia.et);
+    }
+    if (top.s < 2) return null;
+    var r = top.t.r();
+    var seg = ranking[1];
+    if (seg && seg.s >= 2 && seg.s >= top.s - 1 && seg.t.chip && seg.t.id !== top.t.id) r.mas = seg.t;
+    return r;
+  }
+
+  // ---------- Interfaz ----------
+  var CSS =
+    ".cdab-wrap{position:fixed;z-index:2147483000;right:20px;bottom:20px;width:380px;height:min(640px,calc(100vh - 40px));height:min(640px,calc(100dvh - 40px));display:flex;flex-direction:column;background:#fff;color:#171a21;border-radius:22px;box-shadow:0 24px 60px rgba(23,32,64,.28);overflow:hidden;font-family:var(--body,Inter,system-ui,-apple-system,'Segoe UI',sans-serif);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}" +
+    ".cdab-wrap[hidden]{display:none!important}" +
+    ".cdab-wrap *{box-sizing:border-box}" +
+    "@media (max-width:600px){.cdab-wrap{inset:0;width:auto;height:auto;border-radius:0;padding-top:env(safe-area-inset-top,0px)}}" +
+    ".cdab-head{display:flex;align-items:center;gap:12px;padding:14px 14px 14px 16px;background:linear-gradient(135deg,#ffe066,#f5c518 55%,#ffb81c)}" +
+    ".cdab-av{width:42px;height:42px;border-radius:50%;background:#171a21;color:#f5c518;display:grid;place-items:center;font-family:var(--display,Montserrat,system-ui,sans-serif);font-weight:900;font-size:.85rem;letter-spacing:.02em;flex:none}" +
+    ".cdab-tt{flex:1;min-width:0}.cdab-tt b{display:block;font-family:var(--display,Montserrat,system-ui,sans-serif);font-weight:800;font-size:1.05rem;line-height:1.2}" +
+    ".cdab-tt small{display:flex;align-items:center;gap:6px;font-size:.8rem;color:#3b3200}.cdab-tt small:before{content:'';width:8px;height:8px;border-radius:50%;background:#1f9d55}" +
+    ".cdab-x{all:unset;cursor:pointer;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:rgba(23,26,33,.1);color:#171a21;font-size:22px;line-height:1}" +
+    ".cdab-x:focus-visible,.cdab-chip:focus-visible,.cdab-btn:focus-visible,.cdab-send:focus-visible{outline:3px solid #171a21;outline-offset:2px}" +
+    ".cdab-log{flex:1;overflow-y:auto;padding:16px 14px 8px;background:#f6f7fb;display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain}" +
+    ".cdab-m{max-width:88%;padding:10px 14px;border-radius:18px;word-wrap:break-word}" +
+    ".cdab-bot{align-self:flex-start;background:#fff;border-bottom-left-radius:6px;box-shadow:0 2px 8px rgba(23,32,64,.06)}" +
+    ".cdab-yo{align-self:flex-end;background:#171a21;color:#fff;border-bottom-right-radius:6px}" +
+    ".cdab-m ul{margin:6px 0 4px;padding-left:18px}.cdab-m li{margin:3px 0}.cdab-m b{font-weight:700}" +
+    ".cdab-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}" +
+    ".cdab-btn{all:unset;cursor:pointer;display:inline-flex;align-items:center;padding:8px 14px;border-radius:999px;font-weight:600;font-size:.9rem;background:#fff6d6;color:#5c4100;text-decoration:none}" +
+    ".cdab-btn.f{background:#171a21;color:#fff}" +
+    ".cdab-chips{display:flex;flex-wrap:wrap;gap:8px;align-self:stretch}" +
+    ".cdab-chip{all:unset;cursor:pointer;padding:8px 13px;border-radius:999px;background:#fff;border:1.5px solid #e8eaf0;color:#8a6100;font-weight:600;font-size:.88rem}" +
+    ".cdab-chip:hover,.cdab-btn:hover{filter:brightness(.96)}" +
+    ".cdab-dots{display:inline-flex;gap:4px;padding:4px 0}.cdab-dots i{width:7px;height:7px;border-radius:50%;background:#b5b9c6;animation:cdab-b 1s infinite}" +
+    ".cdab-dots i:nth-child(2){animation-delay:.15s}.cdab-dots i:nth-child(3){animation-delay:.3s}" +
+    "@keyframes cdab-b{0%,60%,100%{transform:none;opacity:.5}30%{transform:translateY(-4px);opacity:1}}" +
+    "@media (prefers-reduced-motion:reduce){.cdab-dots i{animation:none}}" +
+    ".cdab-form{display:flex;flex-direction:column;gap:8px;margin-top:10px}" +
+    ".cdab-form label{font-size:.82rem;font-weight:600;color:#5a6072;display:flex;flex-direction:column;gap:4px}" +
+    ".cdab-form input,.cdab-form textarea{font:inherit;font-size:16px;color:#171a21;border:1.5px solid #e8eaf0;border-radius:12px;padding:9px 12px;background:#fff;width:100%}" +
+    ".cdab-form textarea{min-height:76px;resize:vertical}" +
+    ".cdab-foot{display:flex;gap:8px;padding:10px 12px;padding-bottom:max(10px,env(safe-area-inset-bottom,0px));border-top:1px solid #e8eaf0;background:#fff}" +
+    ".cdab-in{flex:1;min-width:0;font:inherit;font-size:16px;color:#171a21;border:1.5px solid #e8eaf0;border-radius:999px;padding:11px 16px;background:#f6f7fb;outline:none}" +
+    ".cdab-in:focus{border-color:#f5c518;background:#fff}" +
+    ".cdab-send{all:unset;cursor:pointer;width:46px;height:46px;border-radius:50%;background:#f5c518;color:#171a21;display:grid;place-items:center;flex:none}" +
+    ".cdab-send svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}" +
+    ".cdab-note{text-align:center;font-size:.72rem;color:#8a8fa0;padding:0 12px 2px;background:#f6f7fb}";
+
+  var wrap, log, input, abierto = false, iniciado = false, ultimoFoco = null;
+
+  function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+  function bajar() { log.scrollTop = log.scrollHeight; }
+
+  function construir() {
+    if (wrap) return;
+    var st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st);
+    wrap = el("div", "cdab-wrap"); wrap.hidden = true;
+    wrap.setAttribute("role", "dialog"); wrap.setAttribute("aria-modal", "true"); wrap.setAttribute("aria-labelledby", "cdabT");
+    wrap.innerHTML =
+      '<div class="cdab-head"><div class="cdab-av" aria-hidden="true">CDA</div><div class="cdab-tt"><b id="cdabT">Asistente CDA</b><small>Respuestas al instante</small></div>' +
+      '<button class="cdab-x" type="button" aria-label="Cerrar asistente">×</button></div>' +
+      '<div class="cdab-log" role="log" aria-live="polite"></div>' +
+      '<div class="cdab-note">Respuestas automáticas con información oficial de CDA.</div>' +
+      '<form class="cdab-foot" autocomplete="off"><input class="cdab-in" type="text" maxlength="300" placeholder="Escribe tu pregunta…" aria-label="Escribe tu pregunta">' +
+      '<button class="cdab-send" type="submit" aria-label="Enviar"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg></button></form>';
+    document.body.appendChild(wrap);
+    log = wrap.querySelector(".cdab-log"); input = wrap.querySelector(".cdab-in");
+    wrap.querySelector(".cdab-x").addEventListener("click", cerrar);
+    wrap.querySelector(".cdab-foot").addEventListener("submit", function (e) {
+      e.preventDefault(); var q = input.value.trim(); if (!q) { input.focus(); return; }
+      input.value = ""; preguntar(q);
+    });
+    wrap.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.stopPropagation(); cerrar(); } });
+  }
+
+  function chips(lista) {
+    var c = el("div", "cdab-chips");
+    lista.forEach(function (t) {
+      var b = el("button", "cdab-chip"); b.type = "button"; b.textContent = t.chip;
+      b.addEventListener("click", function () { preguntar(t.chip, t); });
+      c.appendChild(b);
+    });
+    log.appendChild(c); bajar();
+  }
+  function chipsInicio() { chips(TEMAS.filter(function (t) { return t.chip; })); }
+
+  function boton(a) {
+    var b;
+    if (a.href) {
+      b = el("a", "cdab-btn" + (a.fuerte ? " f" : "")); b.href = a.href;
+      if (/^https?:/.test(a.href)) { b.target = "_blank"; b.rel = "noopener"; }
+    } else {
+      b = el("button", "cdab-btn" + (a.fuerte ? " f" : "")); b.type = "button";
+      b.addEventListener("click", function () {
+        if (a.form) return formulario(a.form, b.closest(".cdab-m"));
+        if (a.ir) { cerrar(); location.hash = a.ir; return; }
+        if (a.reg) { cerrar(); registrar(a.reg); }
+      });
+    }
+    b.textContent = a.t;
+    return b;
+  }
+  function registrar(nombre) {
+    var bs = document.querySelectorAll(".regbtn"), hit = null;
+    for (var i = 0; i < bs.length; i++) {
+      var d = (bs[i].getAttribute("data-reg") || "") + (bs[i].getAttribute("data-evento") || "");
+      if (d.indexOf(nombre) >= 0 && bs[i].offsetParent !== null) { hit = bs[i]; break; }
+      if (d.indexOf(nombre) >= 0 && !hit) hit = bs[i];
+    }
+    if (hit) { setTimeout(function () { hit.click(); }, 60); }
+    else location.hash = APP ? "calendario" : "horarios";
+  }
+
+  function bot(r, sinPausa) {
+    var pensando = el("div", "cdab-m cdab-bot", '<span class="cdab-dots" aria-label="Escribiendo"><i></i><i></i><i></i></span>');
+    log.appendChild(pensando); bajar();
+    setTimeout(function () {
+      pensando.remove();
+      var m = el("div", "cdab-m cdab-bot", r.h);
+      if (r.a && r.a.length) {
+        var acts = el("div", "cdab-acts");
+        r.a.forEach(function (a) { acts.appendChild(boton(acc(a))); });
+        m.appendChild(acts);
+      }
+      log.appendChild(m);
+      if (r.chips) chipsInicio();
+      else if (r.mas) chips([{ chip: r.mas.chip, r: r.mas.r, id: r.mas.id }]);
+      bajar();
+    }, sinPausa ? 0 : 450);
+  }
+
+  function preguntar(q, tema) {
+    var yo = el("div", "cdab-m cdab-yo"); yo.textContent = q; log.appendChild(yo); bajar();
+    var r = tema ? tema.r() : responder(q);
+    if (!r) {
+      r = { h: "Esa pregunta todavía no la sé responder 🙏 Si quieres, envíala a la iglesia y una persona del equipo de CDA te contesta. También puedes llamarnos al <b>" + TEL + "</b>.", a: [Object.assign({}, A.preguntar, { pre: q }), A.llamar], sinRespuesta: q };
+      r.a[0].pre = q;
+      ultimaSinRespuesta = q;
+    }
+    bot(r);
+  }
+  var ultimaSinRespuesta = "";
+
+  function formulario(tipo, cont) {
+    if (cont.querySelector(".cdab-form")) return;
+    var esP = tipo === "pregunta";
+    var f = el("form", "cdab-form");
+    f.innerHTML =
+      '<label>Tu nombre' + (esP ? "" : " (opcional)") + '<input name="name" autocomplete="name" maxlength="120"' + (esP ? " required" : "") + "></label>" +
+      (esP ? '<label>Teléfono o correo para responderte<input name="contact" autocomplete="email" maxlength="160" required></label>' : "") +
+      "<label>" + (esP ? "Tu pregunta" : "¿Por qué podemos orar?") + '<textarea name="text" maxlength="3000" required></textarea></label>' +
+      '<button class="cdab-btn f" type="submit">Enviar</button>';
+    if (esP && ultimaSinRespuesta) f.elements.text.value = ultimaSinRespuesta;
+    f.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var name = f.elements.name.value.trim(), text = f.elements.text.value.trim(), contact = esP ? f.elements.contact.value.trim() : "";
+      if (!text || (esP && (!name || !contact))) { (esP && !name ? f.elements.name : esP && !contact ? f.elements.contact : f.elements.text).focus(); return; }
+      var body = { tipo: tipo, name: name, text: text + "\n\n(Enviado desde el asistente de la " + (APP ? "app" : "web") + ")", origen: "asistente-" + (APP ? "app" : "web") };
+      if (esP) body.contact = contact;
+      f.querySelector("button").disabled = true;
+      var envio = CFG.hoja
+        ? fetch(CFG.hoja, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) })
+        : Promise.reject();
+      envio.then(function () {
+        f.remove(); ultimaSinRespuesta = "";
+        bot({ h: esP ? "¡Gracias, " + escapar(name) + "! Recibimos tu pregunta y te respondemos pronto." : "¡Recibimos tu pedido! Estamos orando contigo 🙏" }, true);
+      }, function () {
+        f.querySelector("button").disabled = false;
+        bot({ h: "No se pudo enviar. Revisa tu conexión o llámanos al <b>" + TEL + "</b>.", a: [A.llamar] }, true);
+      });
+    });
+    cont.appendChild(f); bajar();
+    (esP ? f.elements.name : f.elements.text).focus();
+  }
+  function escapar(s) { var d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
+
+  function abrir(q) {
+    construir();
+    if (!abierto) {
+      ultimoFoco = document.activeElement;
+      wrap.hidden = false; abierto = true;
+      if (window.matchMedia("(max-width:600px)").matches) document.documentElement.style.overflow = "hidden";
+    }
+    if (!iniciado) {
+      iniciado = true;
+      bot({ h: "¡Hola! Bendiciones 👋 Soy el asistente de <b>CDA Casa del Alfarero</b>. Pregúntame lo que quieras: horarios, cómo llegar, cómo ofrendar, el culto en vivo y más.", chips: true }, true);
+    }
+    if (q) preguntar(q);
+    setTimeout(function () { input.focus({ preventScroll: true }); }, 30);
+  }
+  function cerrar() {
+    if (!wrap || !abierto) return;
+    wrap.hidden = true; abierto = false;
+    document.documentElement.style.overflow = "";
+    if (ultimoFoco && ultimoFoco.focus) try { ultimoFoco.focus(); } catch (e) {}
+  }
+
+  window.CDABot = { abrir: abrir, cerrar: cerrar, responder: responder, temas: TEMAS };
+})();

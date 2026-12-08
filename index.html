@@ -497,6 +497,28 @@ h1,h2,h3{font-family:var(--display);font-weight:800;letter-spacing:-.02em}
         </div>
       </div>
 
+      <div class="wrap stack" id="perfilAvisos">
+        <div class="card" id="recCard" hidden>
+          <h3 style="margin:0 0 6px">¿Ya habías llenado tu perfil?</h3>
+          <p class="note" style="margin:0 0 10px">Recupéralo con el correo que pusiste. Te enviamos un código de 6 números.</p>
+          <div id="recPaso1">
+            <div class="field"><label for="recEmail">Tu correo</label><input id="recEmail" type="email" autocomplete="email" inputmode="email"></div>
+            <button type="button" class="btn small" id="recEnviar">Enviarme el código</button>
+          </div>
+          <div id="recPaso2" hidden>
+            <div class="field"><label for="recCodigo">Código que llegó a tu correo</label><input id="recCodigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></div>
+            <button type="button" class="btn small" id="recConfirmar">Recuperar mi perfil</button>
+            <button type="button" class="btn small ghost" id="recOtro">Usar otro correo</button>
+          </div>
+          <p class="note" id="recMsg" style="margin:8px 0 0" hidden></p>
+        </div>
+        <div class="card" id="instCard" hidden>
+          <h3 style="margin:0 0 6px">Para que tu perfil no se borre</h3>
+          <p class="note" style="margin:0" id="instTxt"></p>
+          <button type="button" class="btn small" id="instBtn" hidden style="margin-top:10px">Instalar la app</button>
+        </div>
+      </div>
+
       <form class="wrap stack" id="profileForm">
         <h2>¿Eres miembro o visita?</h2>
         <div class="card" id="kindCard">
@@ -975,10 +997,61 @@ $("profileForm").addEventListener("submit",e=>{
   profile={...Object.fromEntries(["fullName","phone","email","birthday","address","job","since","conversion","baptized","baptismDate","spirit","civil","spouse","wedding","children","gifts","group","heard","wantsMore"].map(k=>[k,$(k).value.trim()])),
     kind:(document.querySelector("#kindPick input:checked")||{}).value||"",
     ministries:[...document.querySelectorAll("#ministries input:checked")].map(c=>c.value),wantMinistries:[...document.querySelectorAll("#wantMin input:checked")].map(c=>c.value),wants:[...document.querySelectorAll("#wants input:checked")].map(c=>c.value),institute:$("institute").checked,photo:pendingPhoto||(profile.example?"":profile.photo)};
-  const ok=store.set("cda-perfil",profile);
+  const ok=guardarPerfil(profile);
   $("saved").textContent= ok?"Perfil guardado en este teléfono.":"Perfil actualizado. Este navegador no permite guardarlo, se perderá al cerrar.";
   $("saved").hidden=false; paintProfile();
   const {photo,...sinFoto}=profile; enviarHoja({tipo:"perfil",...sinFoto}).then(ok=>{if(ok)$("saved").textContent="Perfil guardado y enviado a la oficina de CDA."}); window.scrollTo({top:0,behavior:"smooth"});
+});
+
+// Que el perfil no se borre: copia en IndexedDB, almacenamiento persistente, aviso para instalar y recuperar por correo.
+const respaldo={db:null,
+  abrir(){return this.db||(this.db=new Promise((ok,no)=>{try{const r=indexedDB.open("cda",1);r.onupgradeneeded=()=>r.result.createObjectStore("datos");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}}))},
+  get(k){return this.abrir().then(db=>new Promise(ok=>{const q=db.transaction("datos").objectStore("datos").get(k);q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})).catch(()=>null)},
+  set(k,v){return this.abrir().then(db=>new Promise(ok=>{const t=db.transaction("datos","readwrite");t.objectStore("datos").put(v,k);t.oncomplete=()=>ok(true);t.onerror=()=>ok(false)})).catch(()=>false)}};
+function guardarPerfil(p){const a=store.set("cda-perfil",p);respaldo.set("cda-perfil",p);return a}
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persisted().then(x=>x||navigator.storage.persist()).catch(()=>{})}catch(_){}
+const UA=navigator.userAgent||"";
+const esIOS=/iPhone|iPad|iPod/.test(UA)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const esAndroid=/Android/.test(UA);
+const instalada=(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true;
+const dentroDeRed=/Instagram|FBAN|FBAV|FB_IAB|FBIOS|Messenger|TikTok|Snapchat|Line\//.test(UA);
+let pedirInstalar=null, recDisponible=false;
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();pedirInstalar=e;avisosPerfil()});
+function avisosPerfil(){
+  $("recCard").hidden=!(recDisponible&&!profile.fullName);
+  let t="";
+  if(dentroDeRed) t="Estás abriendo la app dentro de Instagram o Facebook, y ahí tu perfil se borra al salir. Toca los tres puntitos (⋯) y escoge “Abrir en el navegador”, o mejor instala la app.";
+  else if(!instalada&&esIOS&&/Safari\//.test(UA)) t="En iPhone, el navegador borra los datos de las páginas después de unos días. Instala la app: toca el botón Compartir (el cuadrito con la flecha hacia arriba) y luego “Agregar a pantalla de inicio”. Desde entonces abre CDA con ese ícono. Si allí tu perfil sale vacío, recupéralo con tu correo.";
+  else if(!instalada&&(esAndroid||pedirInstalar)) t=pedirInstalar?"Instala la app en tu teléfono: queda a mano y tu perfil se guarda mejor.":"Instala la app: en Chrome toca los tres puntitos (⋮) y luego “Instalar app” o “Agregar a pantalla principal”.";
+  $("instTxt").textContent=t; $("instCard").hidden=!t; $("instBtn").hidden=!(pedirInstalar&&!dentroDeRed);
+}
+$("instBtn").addEventListener("click",()=>{if(!pedirInstalar)return;pedirInstalar.prompt();pedirInstalar.userChoice.finally(()=>{pedirInstalar=null;avisosPerfil()})});
+function revisarRecuperar(){if(profile.fullName||!HOJA_URL)return;fetch(HOJA_URL+"?accion=info").then(r=>r.json()).then(j=>{recDisponible=!!(j&&j.recuperar);avisosPerfil()}).catch(()=>{})}
+if(profile.fullName){respaldo.set("cda-perfil",profile);avisosPerfil()}
+else respaldo.get("cda-perfil").then(p=>{if(p&&p.fullName&&!profile.fullName){profile=p;store.set("cda-perfil",p);paintProfile()}avisosPerfil();revisarRecuperar()});
+function recMsg(t){$("recMsg").textContent=t;$("recMsg").hidden=!t}
+function recPedir(ruta){return fetch(HOJA_URL+ruta).then(r=>r.json()).catch(()=>({ok:false,error:"red"}))}
+$("recEnviar").addEventListener("click",()=>{
+  const c=$("recEmail").value.trim().toLowerCase();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c)){recMsg("Escribe bien tu correo.");$("recEmail").focus();return}
+  $("recEnviar").disabled=true;recMsg("Enviando…");
+  recPedir("?accion=codigo&correo="+encodeURIComponent(c)).then(j=>{
+    $("recEnviar").disabled=false;
+    if(!j.ok){recMsg(j.error==="red"?"No hay conexión. Inténtalo otra vez.":"Escribe bien tu correo.");return}
+    $("recPaso1").hidden=true;$("recPaso2").hidden=false;$("recCodigo").value="";$("recCodigo").focus();
+    recMsg("Si ese correo está en un perfil de CDA, te llegó un código. Revisa también la carpeta de spam. El código dura 10 minutos.");
+  });
+});
+$("recOtro").addEventListener("click",()=>{$("recPaso2").hidden=true;$("recPaso1").hidden=false;recMsg("")});
+$("recConfirmar").addEventListener("click",()=>{
+  const c=$("recEmail").value.trim().toLowerCase(), k=$("recCodigo").value.replace(/\D/g,"");
+  if(k.length!==6){recMsg("El código tiene 6 números.");$("recCodigo").focus();return}
+  $("recConfirmar").disabled=true;recMsg("Buscando tu perfil…");
+  recPedir("?accion=recuperar&correo="+encodeURIComponent(c)+"&codigo="+k).then(j=>{
+    $("recConfirmar").disabled=false;
+    if(j.ok&&j.perfil&&j.perfil.fullName){profile={...j.perfil,photo:""};guardarPerfil(profile);paintProfile();avisosPerfil();$("saved").textContent="¡Listo! Recuperamos tu perfil. Si quieres, vuelve a poner tu foto.";$("saved").hidden=false;window.scrollTo({top:0,behavior:"smooth"});return}
+    recMsg({red:"No hay conexión. Inténtalo otra vez.",intentos:"Demasiados intentos. Pide un código nuevo.",no:"No encontramos un perfil con ese correo. Llénalo otra vez abajo."}[j.error]||"Ese código no es correcto o ya venció.");
+  });
 });
 
 // Navegación

@@ -15,7 +15,7 @@
   var DIR = "9227 2nd Avenue, Suite 3, Orlando, FL 32824";
   var GMAPS = "https://www.google.com/maps/search/?api=1&query=9227+2nd+Avenue+Orlando+FL+32824";
   var AMAPS = "https://maps.apple.com/?q=CDA+Casa+del+Alfarero&address=9227+2nd+Avenue,+Orlando,+FL+32824";
-  var YT = "https://www.youtube.com/@cdaministry4488";
+  var YT = "https://www.youtube.com/channel/UCF9J9rsD1Bl1QD3lcDgU7tw";
   var IG = "https://ig.me/m/cdaministry";
   var FB = "https://www.facebook.com/share/18eT1Du1uz/";
   var ZEFFY = "https://www.zeffy.com/es-US/donation-form/diezmos-y-ofrendas-cda";
@@ -173,7 +173,7 @@
     { id: "direccion", chip: "¿Dónde están?", k: { donde: 3, direccion: 3, ubicacion: 3, ubicado: 3, ubican: 3, queda: 2, quedan: 3, dnde: 3, donde: 3, mapa: 3, llego: 3, llegar: 2, address: 3, lugar: 1.5, templo: 1.5, iglesia: 0.5, gps: 3, orlando: 1 },
       r: function () { return { h: "Estamos en <b>" + DIR + "</b> (CDA Casa del Alfarero). Hay estacionamiento y los ujieres te reciben desde ahí.", a: [A.gmaps, A.amaps] }; } },
     { id: "vivo", chip: "Ver en vivo", k: { vivo: 3, "en vivo": 3, transmision: 3, transmiten: 3, youtube: 3, online: 2, "en linea": 2, internet: 2, virtual: 2, ver: 1, video: 2, grabado: 2, predicacion: 1.5, mensaje: 1, live: 3, facebook: 0.5 },
-      r: function () { return { h: "Transmitimos el culto dominical en vivo por YouTube, los <b>domingos a las 12:00 pm</b>, en el canal <b>@cdaministry4488</b>. Ahí también están los cultos anteriores.", a: [A.vivo, A.youtube] }; } },
+      r: function () { return { h: "Transmitimos el culto dominical en vivo por YouTube, los <b>domingos a las 12:00 pm</b>, en el canal <b>@cdaministryoficial</b>. Ahí también están los cultos anteriores.", a: [A.vivo, A.youtube] }; } },
     { id: "ofrendar", chip: "Ofrendar", k: { ofrenda: 3, ofrendar: 3, diezmo: 3, diezmar: 3, donar: 3, donacion: 3, dar: 1, zelle: 3, paypal: 3, zeffy: 3, tarjeta: 2, pagar: 1.5, pago: 1.5, dinero: 2, apoyar: 1.5, aportar: 2, misiones: 2, sembrar: 2, siembra: 2, cheque: 2, "apple pay": 3, "google pay": 3 },
       r: function () {
         return { h: "¡Gracias por tu generosidad! Puedes ofrendar así:<ul>" +
